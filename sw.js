@@ -5,7 +5,7 @@
    - Generic Web Push: shows what tom-push sends, with the app's own icon and badge. */
 const APP = 'ender-link';                       // short app id, same as app.json "id"
 const CACHE = APP + '-kit-v1';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'app.json', 'tom-update.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'app.json', 'tom-update.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const TIMEOUT = 3000;
 
 self.addEventListener('install', (e) => {
@@ -47,7 +47,7 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || APP, {
-    body: d.body || '', icon: d.icon || 'icons/icon-192.png', badge: 'icons/badge-96.png',
+    body: d.body || '', icon: d.icon || 'icon-192.png', badge: 'icon-192.png',
     tag: d.tag || undefined, data: { url: d.url || self.registration.scope }
   }));
 });
