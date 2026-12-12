@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="app-version" content="1.4.0">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com">
+<title>Ender Link</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#0a0a0b;--s1:#121214;--s2:#18181b;--ln:#26262a;--tx:#ececee;--mu:#8b8b93;--dim:#55555c;--hot:#f2a65a;--bed:#7fb3ff;--ok:#5bbf7a;--bad:#ef5b5b;--r:18px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;height:100%}
+body{display:flex;flex-direction:column;overflow-x:hidden}
+.num{font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--ln);background:linear-gradient(#0e0e10,#0a0a0b)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:.3px;cursor:default;user-select:none}
+.brand svg{width:28px;height:28px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;background:var(--s2);border:1px solid var(--ln);color:var(--mu);font-size:13px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}.dot.warn{background:var(--hot)}.dot.bad{background:var(--bad)}
+nav{margin-left:auto;display:flex;gap:4px;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:4px}
+nav button{all:unset;cursor:pointer;padding:9px 14px;min-height:26px;border-radius:10px;color:var(--mu);font-size:14px}
+nav button.act{background:var(--tx);color:#000;font-weight:600}
+main{flex:1;padding:16px 18px;min-height:0}
+section{display:none;height:100%}section.act{display:block}
+.card{background:var(--s1);border:1px solid var(--ln);border-radius:var(--r);padding:16px;position:relative;overflow:hidden}
+.card h3{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--mu)}
+#live{height:100%}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;height:100%}
+.col{display:flex;flex-direction:column;gap:16px;min-height:0}
+.hero{flex:1;display:flex;gap:18px;align-items:center;min-height:0}
+.ringw{position:relative;width:min(300px,42vh);aspect-ratio:1;flex:none}
+.ringw svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ringc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.big{font-size:clamp(40px,7vh,64px);font-weight:250;letter-spacing:-2px}
+.state{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mu)}
+.meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.file{font-size:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kv div{background:var(--s2);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}
+.kv b{display:block;font-size:20px;font-weight:500}.kv span{font-size:12px;color:var(--mu)}
+.art{height:150px;flex:none}
+.temps{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.t{display:flex;align-items:baseline;gap:6px}.t b{font-size:38px;font-weight:300;letter-spacing:-1px}.t span{color:var(--mu)}
+.bar{height:4px;border-radius:4px;background:var(--s2);margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;width:0;border-radius:4px;transition:width .6s}
+#chart{width:100%;height:100%;display:block}
+.chartc{flex:1;min-height:150px;display:flex;flex-direction:column}
+.chartc .cv{flex:1;min-height:0}
+.ins{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.ins .card{padding:12px 14px}.ins b{font-size:22px;font-weight:500;display:block}.ins small{color:var(--mu);font-size:12px}
+.grade{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--tx);color:#000;font-weight:700}
+.empty{display:none;margin-top:6px;color:var(--mu)}
+.list{display:flex;flex-direction:column;gap:8px;max-height:100%;overflow:auto}
+.row{display:grid;grid-template-columns:28px 1fr auto auto;gap:12px;align-items:center;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:12px 14px}
+.row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row small{color:var(--mu)}
+.scroll{height:100%;overflow:auto}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-content:start}
+label{display:block;color:var(--mu);font-size:13px;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--ln);background:var(--s2);color:var(--tx);font:inherit;min-height:44px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--tx);color:#000;font-weight:600;margin-top:12px}
+.btn.g{background:var(--s2);color:var(--tx);border:1px solid var(--ln)}
+.res{margin-top:12px;padding:12px;border-radius:12px;background:var(--s2);border:1px dashed var(--ln);min-height:44px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln)}
+.sw input{width:auto;min-height:0;transform:scale(1.4)}
+#con{font:12.5px/1.55 ui-monospace,Consolas,monospace;background:#060607;border:1px solid var(--ln);border-radius:14px;padding:12px;height:calc(100% - 110px);overflow:auto;white-space:pre-wrap;word-break:break-all}
+#con .e{color:var(--bad)}#con .w{color:var(--hot)}#con .o{color:var(--dim)}#con .s{color:var(--bed)}
+.banner{display:none;background:#2a1616;color:#ffb4b4;border-bottom:1px solid #4a2222;padding:10px 18px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:var(--tx);color:#000;padding:12px 18px;border-radius:12px;font-weight:600;transition:transform .3s,opacity .3s;z-index:9;opacity:0}
+.toast.on{transform:translateX(-50%);opacity:1}
+code{background:var(--s2);border:1px solid var(--ln);border-radius:8px;padding:2px 6px;font-size:13px}
+pre{background:#060607;border:1px solid var(--ln);border-radius:12px;padding:12px;overflow:auto;font-size:12.5px}
+.glow{animation:gl 2.4s ease-in-out infinite}@keyframes gl{50%{opacity:.55}}
+@keyframes ufo{0%{transform:translate(0,0)}40%{transform:translate(0,-70px) scale(1.15)}100%{transform:translate(260px,-160px) scale(.3);opacity:0}}
+@media (max-width:900px){
+ header{flex-wrap:wrap;padding:10px 12px}nav{order:9;margin:0;width:100%;justify-content:space-between}nav button{padding:9px 8px;font-size:13px}
+ main{padding:12px}.grid{grid-template-columns:1fr;height:auto}section{height:auto}#live{height:auto}
+ .hero{flex-direction:column}.ringw{width:min(260px,70vw)}.ins{grid-template-columns:1fr 1fr}.chartc{height:220px;flex:none}
+ #con{height:60vh}.scroll{height:auto}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.ctl .btn{margin:0;min-height:44px}
+.slide{display:flex;align-items:center;gap:10px;margin:2px 0}.slide label{margin:0;min-width:64px}.ctl .btn.sm{padding:0 12px}#ctlc{padding:12px 16px}#ctlc h3{margin-bottom:6px}.slide input{min-height:30px;padding:0;border:0;background:none}
+.slide b{min-width:58px;text-align:right;font-weight:500}
+.pend{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;border:1px solid var(--ln);color:var(--dim);font-size:11px;vertical-align:middle}
+body.kiosk #nav,body.kiosk #wifi{display:none}#kx{all:unset;display:none;cursor:pointer;margin-left:auto;padding:10px 14px;border-radius:12px;color:var(--mu);border:1px solid var(--ln)}
+body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
+#night{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:8;transition:opacity 2s}body.night #night{opacity:.6}
+.ctl .btn.on{background:var(--hot);color:#000;border-color:var(--hot)}
+.stepbox{border:1px solid var(--ln);border-radius:14px;padding:14px;background:var(--s2);margin-top:10px}
+.remote nav button[data-t=console],.remote nav button[data-t=set]{display:none}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="tom-update.js" defer></script>
+</head>
+<body>
+<div class="banner" id="banner">Can't reach Ender Link. Same Wi-Fi? Retrying…</div>
+<div id="nokey" style="display:none;position:fixed;inset:0;z-index:50;background:#0a0a0b;color:#ececee;font:17px system-ui;padding:40px 28px;line-height:1.5"><b style="font-size:22px">Ender Link · remote</b><p>This phone isn't linked to a printer yet.</p><p style="color:#8b8b93">At home, open Ender Link → Settings → Remote access → <b>Show QR for my phone</b>, and scan it with this phone's camera.</p></div>
+<header>
+ <div class="brand" id="brand"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="24" rx="22" ry="7" fill="#ececee"/><path d="M21 22a11 9 0 0 1 22 0" fill="#8b8b93"/><path d="M24 31l-6 25h28l-6-25z" fill="#ececee" opacity=".18"/><rect x="25" y="46" width="14" height="3" rx="1" fill="#ececee"/><rect x="23" y="50" width="18" height="3" rx="1" fill="#ececee"/><rect x="21" y="54" width="22" height="3" rx="1" fill="#ececee"/></svg><span id="pname">Ender Link</span></div>
+ <span class="pill"><i class="dot" id="dot"></i><span id="conn">Connecting</span></span>
+ <span class="pill num" id="wifi" title="Wi-Fi signal">Wi-Fi —</span>
+ <button id="kx" aria-label="Menu">☰</button><nav id="nav"><button data-t="live" class="act">Live</button><button data-t="v3d">3D</button><button data-t="hist">History</button><button data-t="tools">Tools</button><button data-t="console">Console</button><button data-t="set">Settings</button></nav>
+</header>
+<main>
+<section id="live" class="act"><div class="grid">
+ <div class="col">
+  <div class="card hero">
+   <div class="ringw"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#1d1d20" stroke-width="7"/><circle id="ring" cx="60" cy="60" r="52" fill="none" stroke="#ececee" stroke-width="7" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition:stroke-dashoffset .8s"/></svg>
+    <div class="ringc"><div class="state" id="state">—</div><div class="big num" id="pct">—</div><div class="state num" id="layer"></div></div></div>
+   <div class="meta">
+    <div class="file" id="file">Waiting for the printer</div>
+    <div id="spl" class="pill" style="align-self:flex-start;cursor:pointer"><i class="dot" id="splc"></i><span id="splt">No spool set — add one in Tools</span></div>
+    <div class="kv"><div><b class="num" id="eta">—</b><span>Done at</span></div><div><b class="num" id="left">—</b><span>Time left</span></div><div><b class="num" id="el">—</b><span>Elapsed</span></div><div><b class="num" id="cost">—</b><span id="costl">Energy</span></div></div>
+    <div class="empty" id="empty">Nothing printing. Start one from the printer, or <a href="#" id="demoA" style="color:var(--tx)">watch a demo print</a>.</div>
+   </div>
+  </div>
+  <div class="card art"><svg id="art" viewBox="0 0 400 130" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+   <rect x="60" y="8" width="8" height="112" rx="2" fill="#26262a"/><rect x="332" y="8" width="8" height="112" rx="2" fill="#26262a"/><rect x="60" y="6" width="280" height="6" rx="2" fill="#26262a"/>
+   <g id="gantry"><rect x="56" y="40" width="288" height="7" rx="2" fill="#3a3a40"/><g id="head"><rect x="180" y="30" width="40" height="26" rx="5" fill="#55555c"/><path d="M196 56h8l-4 8z" fill="#8b8b93"/><circle id="noz" cx="200" cy="66" r="4" fill="#f2a65a" opacity="0"/></g></g>
+   <rect id="bedr" x="110" y="112" width="180" height="6" rx="2" fill="#3a3a40"/>
+   <g id="part"><rect id="partr" x="178" y="112" width="44" height="0" rx="3" fill="#ececee" opacity=".85"/></g>
+   <rect x="40" y="118" width="320" height="6" rx="3" fill="#1d1d20"/>
+  </svg></div>
+ </div>
+ <div class="col">
+  <div class="temps">
+   <div class="card"><h3>Hotend</h3><div class="t"><b class="num" id="th">—</b><span class="num" id="tht">/ —</span></div><div class="bar"><i id="thb" style="background:var(--hot)"></i></div></div>
+   <div class="card"><h3>Bed</h3><div class="t"><b class="num" id="tb">—</b><span class="num" id="tbt">/ —</span></div><div class="bar"><i id="tbb" style="background:var(--bed)"></i></div></div>
+  </div>
+  <div class="card" id="ctlc"><h3>Control</h3>
+   <div class="ctl"><span class="btn g" data-a="pause">Pause</span><span class="btn g" data-a="resume" id="resB">Resume</span><span class="btn g" data-a="cancel" style="color:var(--bad)">Cancel</span>
+    <span style="flex:1"></span><span class="btn g sm" data-p="PLA" title="210 / 60 °C">PLA</span><span class="btn g sm" data-p="PETG" title="235 / 80 °C">PETG</span><span class="btn g sm" data-p="ABS" title="245 / 100 °C">ABS</span></div>
+   <div class="slide"><label>Hotend</label><input type="range" id="sh" min="0" max="260" step="5" value="0" style="accent-color:var(--hot)"><b class="num" id="shv">off</b></div>
+   <div class="slide"><label>Bed</label><input type="range" id="sb" min="0" max="110" step="5" value="0" style="accent-color:var(--bed)"><b class="num" id="sbv">off</b></div>
+   <details><summary style="cursor:pointer;color:var(--mu);font-size:13px;min-height:32px;display:flex;align-items:center">Fan and more</summary>
+    <div class="slide"><label>Fan</label><input type="range" id="sf" min="0" max="100" step="5" value="0" style="accent-color:var(--tx)"><b class="num" id="sfv">off</b></div>
+    <div class="ctl"><span class="btn g sm" data-a="prime">Re-enable reports</span></div></details>
+  </div>
+  <div class="card chartc"><h3>Last 20 minutes</h3><div class="cv"><canvas id="chart"></canvas></div></div>
+  <div class="ins">
+   <div class="card"><small>Hotend heat-up</small><b class="num" id="ih">—</b><small id="ihx">&nbsp;</small></div>
+   <div class="card"><small>Bed heat-up</small><b class="num" id="ib">—</b><small id="ibx">&nbsp;</small></div>
+   <div class="card"><small>Temp stability</small><b><span class="grade" id="ig">–</span></b><small id="igx">&nbsp;</small></div>
+   <div class="card"><small>Odometer</small><b class="num" id="io">—</b><small id="iox">&nbsp;</small></div>
+  </div>
+ </div>
+</div></section>
+
+<section id="v3d"><div class="card" style="height:100%;display:flex;flex-direction:column;gap:10px">
+ <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="btn" style="margin:0">Open .gcode<input type="file" id="gf" accept=".gcode,.gco,.g" style="display:none"></label>
+ <span id="ginfo" style="color:var(--mu)">Open the same file you are printing: it follows the print live, layer by layer.</span>
+ <label style="display:flex;gap:8px;align-items:center;margin:0 0 0 auto"><input type="checkbox" id="gfollow" checked style="width:auto;min-height:0"> follow print</label></div>
+ <div style="flex:1;min-height:280px;position:relative"><canvas id="g3" style="width:100%;height:100%;display:block;touch-action:none;cursor:grab"></canvas></div>
+ <input type="range" id="gl" min="0" max="0" value="0" style="min-height:24px">
+</div></section>
+<section id="hist"><div class="scroll"><div class="list" id="hlist"></div></div></section>
+
+<section id="tools"><div class="scroll"><div class="two">
+ <div class="card" style="grid-column:1/-1"><h3>Spools</h3>
+  <div id="slist" class="list" style="max-height:none"></div>
+  <details style="margin-top:12px"><summary style="cursor:pointer;color:var(--mu);min-height:44px;display:flex;align-items:center">+ New spool</summary>
+   <div class="two" style="gap:10px">
+    <div><label>Brand / name</label><input id="n_n" placeholder="e.g. Grilon3 Black"></div>
+    <div><label>Type</label><select id="n_t"><option>PLA</option><option>PLA+</option><option>PETG</option><option>TPU</option><option>ABS</option><option>ASA</option><option>Silk PLA</option></select></div>
+    <div><label>Colour</label><input id="n_c" type="color" value="#e8e8e8" style="padding:4px;height:44px"></div>
+    <div><label>Net filament (g)</label><input id="n_w" type="number" value="1000" inputmode="decimal"></div>
+    <div><label>Empty spool (g)</label><input id="n_e" type="number" value="180" inputmode="decimal"></div>
+    <div><label>Price (optional)</label><input id="n_p" type="number" inputmode="decimal"></div>
+   </div><span class="btn" id="n_add">Add and use it</span></details>
+  <label>When I don't know a print's weight, assume (g per hour)</label><input id="s_gph" type="number" step="0.5" inputmode="decimal" style="max-width:200px">
+  <div style="color:var(--mu);font-size:13px;margin-top:8px">Exact weight comes from the 3D tab: open the print's .gcode and Ender Link knows how many grams it needs.</div>
+ </div>
+ <div class="card" style="grid-column:1/-1"><h3>Guided calibration</h3>
+  <div style="color:var(--mu);font-size:13px">One step at a time. Each step runs a fixed command; the printer must be on and sending enabled.</div>
+  <div class="stepbox"><div style="font-weight:600" id="cal_t">1 · Home the axes</div><div style="color:var(--mu);margin:6px 0 10px" id="cal_d">Moves the head to its home corner. Clear the bed first.</div>
+   <div class="ctl"><span class="btn" id="cal_run">Run this step</span><span class="btn g" id="cal_prev">← Back</span><span class="btn g" id="cal_next">Next →</span></div>
+   <div id="cal_r" style="color:var(--mu);font-size:13px;margin-top:8px"></div></div>
+ </div>
+ <div class="card"><h3>Extruder e-steps</h3>
+  <label>Current e-steps (M503 → M92 E…)</label><input id="es1" type="number" value="93" inputmode="decimal">
+  <label>Asked to extrude (mm)</label><input id="es2" type="number" value="100" inputmode="decimal">
+  <label>Actually extruded (mm)</label><input id="es3" type="number" placeholder="e.g. 96.5" inputmode="decimal">
+  <div class="res" id="esr">Mark the filament 120 mm above the extruder, extrude 100 mm, measure what's left.</div></div>
+ <div class="card"><h3>Flow rate</h3>
+  <label>Wall line width in slicer (mm)</label><input id="fl1" type="number" value="0.4" step="0.01" inputmode="decimal">
+  <label>Measured single wall (mm)</label><input id="fl2" type="number" placeholder="e.g. 0.46" step="0.01" inputmode="decimal">
+  <label>Current flow (%)</label><input id="fl3" type="number" value="100" inputmode="decimal">
+  <div class="res" id="flr">Print a single-wall cube and measure it with calipers.</div></div>
+ <div class="card"><h3>Is there enough filament?</h3>
+  <label>Spool weight now (g)</label><input id="sp1" type="number" placeholder="weigh it" inputmode="decimal">
+  <label>Empty spool weight (g)</label><input id="sp2" type="number" value="160" inputmode="decimal">
+  <label>Print needs (g, from slicer)</label><input id="sp3" type="number" placeholder="e.g. 85" inputmode="decimal">
+  <div class="res" id="spr">PLA 1.75 mm ≈ 3 m per 10 g.</div></div>
+ <div class="card"><h3>Slicer setup (once)</h3>
+  <p style="color:var(--mu);margin:0">Add to <b>Start G-code</b> so the printer reports temperatures and progress:</p>
+  <pre id="g1">M155 S2 ; report temperatures every 2 s
+M27 S10 ; report SD progress every 10 s</pre>
+  <p style="color:var(--mu);margin:0">Orca Slicer → <b>Layer change G-code</b> (exact layer counter):</p>
+  <pre id="g2">M118 ENDR L[layer_num]/[total_layer_count]</pre>
+  <span class="btn g" id="copyG">Copy both</span></div>
+</div></div></section>
+
+<section id="console">
+ <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><input id="cf" placeholder="Filter lines (e.g. T: or error)" style="flex:1;min-width:180px"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="ctemp" style="width:auto;min-height:0"> hide temperature lines</label></div>
+ <div id="con"></div>
+ <div style="display:flex;gap:10px;margin-top:10px"><input id="cg" placeholder="Send G-code (needs pin 2 → GPIO7 and Sending on)" disabled><span class="btn" id="cs" style="margin:0">Send</span></div>
+</section>
+
+<section id="set"><div class="scroll"><div class="two">
+ <div class="card"><h3>Notifications</h3>
+  <label>ntfy topic</label><input id="s_topic">
+  <div class="sw">Halfway and almost-done<input type="checkbox" id="s_nMile"></div>
+  <div class="sw">Part ready / safe to power off<input type="checkbox" id="s_nCool"></div>
+  <div class="sw">Watchdogs (temperature, stuck, lost contact)<input type="checkbox" id="s_nWatch"></div>
+  <span class="btn" id="saveN">Save</span> <span class="btn g" id="testN">Send a test</span></div>
+ <div class="card"><h3>Printer</h3>
+  <label>Name</label><input id="s_name">
+  <label>Average power (W)</label><input id="s_watts" type="number" inputmode="decimal">
+  <label>Electricity price per kWh (0 = show kWh)</label><input id="s_price" type="number" step="0.01" inputmode="decimal">
+  <label>Serial speed</label><select id="s_baud"><option>115200</option><option>250000</option></select>
+  <div class="sw">Sending commands (pin 2 → GPIO7 wired)<input type="checkbox" id="s_tx"></div>
+  <span class="btn" id="saveP">Save</span></div>
+ <div class="card"><h3>Features</h3>
+  <div class="sw">Pause before the spool runs out (swap it, then Resume)<input type="checkbox" id="f_pause"></div>
+  <div class="sw">Filament check on every layer<input type="checkbox" id="f_runout"></div>
+  <div class="sw">Smart switch off when bed and hotend are cool<span class="pend">needs switch URL</span><input type="checkbox" id="f_off"></div>
+  <label>Smart switch "off" URL (http, your plug's local API)</label><input id="s_offUrl" placeholder="http://192.168.1.50/off">
+  <div class="sw">Timelapse snapshot on every layer<span class="pend">needs ESP32-CAM</span><input type="checkbox" id="f_tl"></div>
+  <label>ESP32-CAM snapshot URL</label><input id="s_camUrl" placeholder="http://192.168.1.60/capture">
+  <div class="sw">Kiosk mode for this screen (hides the menu, dims at night)<input type="checkbox" id="f_kiosk"></div>
+  <div class="sw">Sound alert on finish, pause and countdown<input type="checkbox" id="f_sound"></div>
+  <label>Countdown alert: beep when this many minutes are left (0 = off)</label><input id="f_cd" type="number" min="0" max="240" value="0" inputmode="numeric">
+  <div class="sw">Voice commands (Google Home)<span class="pend">pending API</span><input type="checkbox" id="f_gh" disabled></div>
+  <span class="btn" id="saveF">Save features</span>
+  <div style="color:var(--mu);font-size:12px;margin-top:8px">Features marked "pending" stay off until their hardware or API is ready.</div></div>
+ <div class="card"><h3>Remote access</h3>
+  <div class="sw">Open this printer from any network (phone data, other Wi-Fi)<input type="checkbox" id="f_cloud"></div>
+  <div id="rmtInfo" style="color:var(--mu);font-size:13px;margin:6px 0"></div>
+  <div id="rmtQr" style="display:none;background:#fff;border-radius:12px;padding:10px;width:200px;margin:8px 0"></div>
+  <span class="btn" id="rmtQrB">Show QR for my phone</span> <span class="btn g" id="rmtSend">Send link by ntfy</span> <span class="btn g" id="rmtCopy">Copy link</span>
+  <div style="color:var(--mu);font-size:12px;margin-top:8px">Scan the QR with the phone camera and add the page to the home screen: it opens the printer from anywhere, through a small cloud relay (a few seconds behind). The link is the key: whoever has it can watch and control the printer. Settings, console and firmware stay home-only.</div></div>
+ <div class="card"><h3>Device</h3>
+  <div id="dev" style="color:var(--mu)"></div>
+  <span class="btn g" id="demoB">Demo print</span> <span class="btn g" id="rst">Restart</span> <span class="btn g" id="clr">Reset odometer</span>
+  <label>Firmware update (.bin)</label><input type="file" id="fw" accept=".bin"><span class="btn g" id="upd">Upload</span></div>
+ <div class="card"><h3>Wi-Fi</h3><label>Network</label><input id="s_ssid"><label>Password</label><input id="s_pass" type="password"><span class="btn g" id="saveW">Save and restart</span></div>
+</div></div></section>
+</main>
+<div class="toast" id="toast"></div><div id="night"></div>
+<script>
+/* Remote mode (v1.4): the same page served from GitHub Pages over https talks to the printer through a
+   Firestore document (ender/<key>) instead of the ESP32. Local mode (http://ender.local) is untouched. */
+(function(){if(location.protocol!=='https:')return;
+ const P='runica-f2519',KEY='AIzaSyD_DO1gdDVVKUTXiIVTF8lS-HG5HTdnI6c',LK='el:key',LD='el:last';
+ const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+ let k=(location.hash.match(/(?:unir|k)=([A-Za-z0-9]{24,})/)||[])[1];
+ if(k){ls(LK,k);history.replaceState(null,'',location.pathname)}else k=ls(LK);
+ const R=window.REMOTE={key:k,age:null,offline:false};document.documentElement.classList.add('remote');
+ if(!k)document.addEventListener('DOMContentLoaded',()=>{document.getElementById('nokey').style.display='block'});
+ const of=window.fetch.bind(window);
+ const U=q=>'https://firestore.googleapis.com/v1/projects/'+P+'/databases/(default)/documents/ender/'+k+'?key='+KEY+q;
+ const sv=f=>f?(f.stringValue!=null?f.stringValue:f.integerValue!=null?+f.integerValue:null):null;
+ let doc=null,got=0,wSent=0,inflight=null;
+ const patch=(fields,extra)=>of(U(Object.keys(fields).map(f=>'&updateMask.fieldPaths='+f).join('')+'&mask.fieldPaths=t'+(extra||'')),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})});
+ const beat=()=>{if(document.hidden||Date.now()-wSent<30000)return;wSent=Date.now();patch({w:{integerValue:String(Date.now())}}).catch(()=>{})};
+ async function load(force){
+  if(!k)throw new Error('not linked');beat();
+  if(!force&&doc&&Date.now()-got<2000)return doc;if(inflight)return inflight;
+  inflight=(async()=>{const r=await of(U(['s','t','tp','h','sp','r'].map(f=>'&mask.fieldPaths='+f).join('')),{cache:'no-store'});
+   if(r.status===404)throw new Error('waiting');if(!r.ok)throw new Error('http '+r.status);
+   const f=(await r.json()).fields||{};doc={s:sv(f.s),t:sv(f.t)||0,tp:sv(f.tp),h:sv(f.h),sp:sv(f.sp),r:sv(f.r)};got=Date.now();R.offline=false;
+   ls(LD,JSON.stringify(doc));return doc})();
+  try{return await inflight}finally{inflight=null}}
+ const J=(o,st)=>new Response(typeof o==='string'?o:JSON.stringify(o),{status:st||200,headers:{'Content-Type':'application/json'}});
+ const T=t=>new Response(t,{status:200,headers:{'Content-Type':'text/plain'}});
+ window.fetch=async function(u,o){const url=String(u&&u.url||u);if(url.charAt(0)!=='/')return of(u,o);
+  const m=(o&&o.method)||'GET',path=url.split('?')[0];
+  if(m==='GET'){let d;try{d=await load()}catch(e){const c=ls(LD);if(!c)throw e;d=JSON.parse(c);R.offline=true}
+   R.age=d.t?Math.max(0,Date.now()-d.t):null;
+   if(path==='/api/state'){const s=JSON.parse(d.s||'null');if(!s)throw new Error('empty');s.remote=1;s.age=R.age;s.cached=R.offline;if(R.age>150000||R.offline)s.seen=Math.max(s.seen,Math.round(R.age/1000));return J(s)}
+   if(path==='/api/temps'){let t={every:20,h:[],b:[]};try{t=JSON.parse(d.tp||'')}catch(e){}const n=Math.max(1,Math.round((t.every||2)/2)),x=a=>a.flatMap(v=>Array(n).fill(v));return J({every:2,h:x(t.h||[]).slice(-600),b:x(t.b||[]).slice(-600)})}
+   if(path==='/api/history')return J('['+(d.h||'')+']');
+   if(path==='/api/spools')return J(d.sp||'{"rem":0,"data":{"a":"","s":[]}}');
+   if(path==='/api/log')return J({seq:0,lines:[]});
+   return J({},404)}
+  const kind={'/api/cmd':'cmd','/api/preset':'preset','/api/notify-test':'notify','/api/job':'job'}[path];
+  if(!kind)return new Response('Only on the home Wi-Fi',{status:403});
+  const b=new URLSearchParams(o&&o.body||''),a=kind==='preset'?b.get('p')||'':b.get('a')||'',v=kind==='job'?b.get('g')||'0':b.get('v')||'0';
+  const id=Math.random().toString(36).slice(2,10);
+  const w=await patch({c:{stringValue:[id,Date.now(),kind,a,v].join('|')},w:{integerValue:String(Date.now())}});wSent=Date.now();
+  if(!w.ok)return new Response('Could not reach the relay',{status:503});
+  for(let i=0;i<16;i++){await new Promise(r=>setTimeout(r,1500));try{const d=await load(true);if(d.r&&d.r.indexOf(id+'|')===0){const p=d.r.split('|');return new Response(p.slice(2).join('|'),{status:+p[1]||200})}}catch(e){}}
+  return new Response('Sent. Waiting for the printer to confirm…',{status:202})};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){wSent=0;beat()}});
+ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+})();
+</script>
+<script>
+/* QR Code Generator for JavaScript · Copyright (c) 2009 Kazuhiko Arase · MIT license · http://www.d-project.com/
+   qrcode-generator 1.4.4, minified for Tom Kit. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED. */
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
+</script>
+<script>
+const $=id=>document.getElementById(id);let S=null,T={h:[],b:[]},seq=0,lastSt='',hist=[],tab='live',fails=0;
+const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h?h+'h '+String(m).padStart(2,'0')+'m':m+'m '+String(s%60).padStart(2,'0')+'s'};
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+const post=(u,d)=>fetch(u,{method:'POST',body:new URLSearchParams(d||{})});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('act',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('act',s.id===tab));if(tab==='hist')loadHist();if(tab==='live')draw()});
+const LBL={offline:'Offline',idle:'Idle',heating:'Heating',printing:'Printing',done:'Finished',failed:'Stopped'};
+function avg(k){const v=hist.filter(x=>x[k]>0&&x.r==='ok').map(x=>x[k]);return v.length?v.reduce((a,b)=>a+b)/v.length:0}
+function render(){
+ if(!S)return;const s=S,live=s.st==='printing'||s.st==='heating';
+ $('pname').textContent=s.name;const fresh=s.seen<15;
+ $('dot').className='dot '+(s.st==='failed'?'bad':fresh?(s.st==='heating'?'warn':'on'):'');
+ $('conn').textContent=fresh?LBL[s.st]:(s.seen>9e4?'No data yet':'Printer silent');
+ const q=s.rssi;$('wifi').textContent=q?('Wi-Fi '+(q>-60?'excellent':q>-70?'good':q>-80?'weak':'poor')+' · '+q+' dBm'):'Wi-Fi —';
+ $('state').textContent=s.paused?'Paused':s.demo?'Demo · '+LBL[s.st]:(s.st==='printing'&&s.layers&&s.layer===s.layers&&LS.get('noegg')!=='1'?'Last layer ✦':LBL[s.st]);/* egg: docs/EASTER_EGGS.md */
+ $('resB').classList.toggle('on',!!s.paused);syncSliders(s);if(s.paused&&!lastPaused)beep();lastPaused=!!s.paused;
+ const p=s.pct;$('pct').textContent=p>=0&&(live||s.st==='done')?Math.floor(p)+'%':(s.st==='heating'?'···':'—');
+ $('ring').style.strokeDashoffset=326.7*(1-Math.max(0,p)/100);
+ $('ring').setAttribute('stroke',s.st==='failed'?'#ef5b5b':s.st==='done'?'#5bbf7a':s.st==='heating'?'#f2a65a':'#ececee');
+ $('layer').textContent=s.layers?('Layer '+s.layer+' / '+s.layers):'';
+ $('file').textContent=s.file||(live?'Print in progress':s.st==='done'?'Last print':'Waiting for the printer');
+ $('empty').style.display=live||s.st==='done'?'none':'block';
+ $('el').textContent=s.el?fmt(s.el):'—';
+ const pe=s.bp>1?s.bp:p;if(s.st==='printing'&&pe>1&&pe<100){const left=s.el*(100-pe)/pe;$('left').textContent=fmt(left);cdCheck(left);$('eta').textContent=new Date(Date.now()+left*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
+ else{$('left').textContent=s.st==='done'?'Done':'—';$('eta').textContent='—'}
+ const kwh=s.cfg.watts*s.el/3.6e6;$('costl').textContent=s.cfg.price>0?'Energy cost':'Energy';$('cost').textContent=s.el?(s.cfg.price>0?'$'+(kwh*s.cfg.price).toFixed(kwh*s.cfg.price<10?2:0):kwh.toFixed(2)+' kWh'):'—';
+ $('th').textContent=s.h.toFixed(0)+'°';$('tht').textContent='/ '+(s.ht?s.ht+'°':'off');$('tb').textContent=s.b.toFixed(0)+'°';$('tbt').textContent='/ '+(s.bt?s.bt+'°':'off');
+ $('thb').style.width=Math.min(100,s.h/(s.ht||260)*100)+'%';$('tbb').style.width=Math.min(100,s.b/(s.bt||110)*100)+'%';
+ const ah=avg('hh'),ab=avg('hb');
+ $('ih').textContent=s.heatH?fmt(s.heatH):'—';$('ihx').textContent=s.heatH&&ah?cmp(s.heatH,ah):'to target';
+ $('ib').textContent=s.heatB?fmt(s.heatB):'—';$('ibx').textContent=s.heatB&&ab?cmp(s.heatB,ab):'to target';
+ const sd=s.stab;$('ig').textContent=sd<0?'–':sd<.5?'A':sd<1?'B':sd<2?'C':sd<3?'D':'F';$('igx').textContent=sd<0?'while printing':'±'+sd.toFixed(1)+'°C'+(sd>=2?' · try PID tune':'');
+ $('io').textContent=(s.tot.sec/3600).toFixed(1)+' h';$('iox').textContent=s.tot.n?(s.tot.n+' prints · '+Math.round(s.tot.ok/s.tot.n*100)+'% ok'):'printing time';
+ document.title=(s.st==='printing'&&p>=0?Math.floor(p)+'% · ':'')+s.name;
+ art(s);spLive();
+ if(lastSt==='printing'&&s.st==='done')celebrate();lastSt=s.st;
+ $('cg').disabled=!s.cfg.tx;
+ $('dev').innerHTML='';[['Firmware',s.v],['IP',s.ip],['Address','http://ender.local'],['Up',fmt(s.up)]].forEach(([k,v])=>{const d=document.createElement('div');d.textContent=k+': '+v;$('dev').appendChild(d)});
+}
+const cmp=(v,a)=>{const d=(v-a)/a*100;return Math.abs(d)<8?'as usual':(d>0?Math.round(d)+'% slower than usual':Math.round(-d)+'% faster than usual')};
+function art(s){const p=Math.max(0,s.pct)/100,h=s.st==='idle'||s.st==='offline'?0:p*60;
+ $('partr').setAttribute('height',h);$('partr').setAttribute('y',112-h);
+ $('gantry').setAttribute('transform','translate(0,'+(46-h)+')');
+ const t=s.st==='printing'?Math.sin(Date.now()/700)*30:0;$('head').setAttribute('transform','translate('+t+',0)');
+ $('noz').setAttribute('opacity',Math.min(1,s.h/220));$('noz').setAttribute('class',s.ht?'glow':'');
+ $('bedr').setAttribute('fill',s.b>40?'rgb('+Math.min(127,58+s.b)+',90,'+(140+s.b)+')':'#3a3a40')}
+function celebrate(){/* easter egg: see docs/EASTER_EGGS.md */
+ const g=$('part');if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const u=document.createElementNS('http://www.w3.org/2000/svg','g');u.innerHTML='<ellipse cx="200" cy="96" rx="16" ry="5" fill="#ececee"/><path d="M192 95a8 6 0 0 1 16 0" fill="#8b8b93"/>';
+ u.style.transformBox='fill-box';u.style.animation='ufo 2.6s ease-in forwards';$('art').appendChild(u);g.style.opacity=0;
+ setTimeout(()=>{u.remove();g.style.opacity=1},2700);toast('Print finished ✔');beep()}
+$('brand').onclick=()=>{const n=($('brand')._n=($('brand')._n||0)+1);if(n===5){$('brand')._n=0;celebrate()}};
+function draw(){const c=$('chart'),r=c.parentNode.getBoundingClientRect(),dp=devicePixelRatio||1;if(!r.width)return;
+ c.width=r.width*dp;c.height=r.height*dp;const x=c.getContext('2d');x.scale(dp,dp);const W=r.width,H=r.height;
+ const all=T.h.concat(T.b).map(v=>v/10);const mx=Math.max(60,...all)*1.1;x.clearRect(0,0,W,H);
+ x.strokeStyle='#1d1d20';x.lineWidth=1;x.fillStyle='#55555c';x.font='11px system-ui';
+ for(let v=0;v<=mx;v+=50){const y=H-v/mx*H;x.beginPath();x.moveTo(30,y);x.lineTo(W,y);x.stroke();x.fillText(v+'°',0,Math.max(10,y-2))}
+ const line=(a,col)=>{if(a.length<2)return;x.beginPath();a.forEach((v,i)=>{const px=30+(W-30)*i/(600-1)+(W-30)*(600-a.length)/599,py=H-v/10/mx*H;i?x.lineTo(px,py):x.moveTo(px,py)});x.strokeStyle=col;x.lineWidth=2;x.stroke()};
+ line(T.b,'#7fb3ff');line(T.h,'#f2a65a');
+ if(S&&S.ht){const y=H-S.ht/mx*H;x.setLineDash([4,5]);x.strokeStyle='#f2a65a55';x.beginPath();x.moveTo(30,y);x.lineTo(W,y);x.stroke();x.setLineDash([])}}
+async function poll(){try{const r=await fetch('/api/state',{cache:'no-store'});S=await r.json();fails=0;$('banner').style.display='none';render();if(S.remote)rmtPill();
+ T.h.push(Math.round(S.h*10));T.b.push(Math.round(S.b*10));if(T.h.length>600){T.h.shift();T.b.shift()}if(tab==='live')draw()}
+ catch(e){if(++fails>2){if(window.REMOTE)$('banner').textContent=REMOTE.key?'Waiting for the printer to come online… (it checks in every 20 s)':'Not linked yet';$('banner').style.display='block'}}setTimeout(poll,S&&S.st==='printing'?1500:2500)}
+async function temps(){try{T=await (await fetch('/api/temps')).json();draw()}catch(e){}}
+async function loadHist(){try{hist=await (await fetch('/api/history')).json()}catch(e){hist=[]}const L=$('hlist');L.innerHTML='';
+ if(!hist.length){L.innerHTML='<div class="card" style="color:var(--mu)">No prints yet. Finished prints land here with time, heat-up and energy.</div>';return}
+ hist.forEach(h=>{const r=document.createElement('div');r.className='row';const ok=h.r==='ok';
+  r.innerHTML='<span class="grade" style="background:'+(ok?'#5bbf7a':'#ef5b5b')+'">'+(ok?'✓':'!')+'</span><div class="n"></div><small class="num"></small><small class="num"></small>';
+  r.children[1].textContent=h.f;r.children[2].textContent=fmt(h.d)+(h.g?' · '+Math.round(h.g)+' g':'')+(h.k?' · '+h.k.toFixed(2)+' kWh':'');r.children[3].textContent=h.t?new Date(h.t*1000).toLocaleDateString([], {day:'2-digit',month:'short'}):'';L.appendChild(r)})}
+async function logs(){if(tab==='console'){try{const j=await (await fetch('/api/log?since='+seq)).json();seq=j.seq;const C=$('con'),f=$('cf').value.toLowerCase(),ht=$('ctemp').checked,end=C.scrollTop+C.clientHeight>=C.scrollHeight-20;
+ j.lines.forEach(l=>{if(f&&!l.toLowerCase().includes(f))return;if(ht&&/(^|\s)T:/.test(l))return;const d=document.createElement('div');d.textContent=l;d.className=/error|halted|runaway|mintemp|maxtemp/i.test(l)?'e':/^echo|busy/i.test(l)?'w':l==='ok'?'o':/^>/.test(l)?'s':'';C.appendChild(d)});
+ while(C.childNodes.length>400)C.removeChild(C.firstChild);if(end)C.scrollTop=C.scrollHeight}catch(e){}}setTimeout(logs,1000)}
+$('cs').onclick=async()=>{const g=$('cg').value.trim();if(!g)return;const r=await post('/api/send',{g});toast(r.ok?'Sent':await r.text());if(r.ok)$('cg').value=''};
+$('cg').onkeydown=e=>{if(e.key==='Enter')$('cs').onclick()};
+function fill(){if(!S)return;const c=S.cfg;$('s_topic').value=c.topic;$('s_nMile').checked=c.nMile;$('s_nCool').checked=c.nCool;$('s_nWatch').checked=c.nWatch;$('s_name').value=S.name;$('s_watts').value=c.watts;$('s_price').value=c.price;$('s_baud').value=c.baud;$('s_tx').checked=c.tx;$('s_ssid').value=c.ssid;
+ $('f_pause').checked=!!(c.feat&1);$('f_runout').checked=!!(c.feat&2);$('f_off').checked=!!(c.feat&4);$('f_tl').checked=!!(c.feat&8);$('s_offUrl').value=c.offUrl||'';$('s_camUrl').value=c.camUrl||'';
+ rmtFill();$('f_kiosk').checked=LS.get('kiosk')==='1';$('f_sound').checked=LS.get('sound')!=='0';$('f_cd').value=LS.get('cd')||0}
+document.querySelector('[data-t=set]').addEventListener('click',fill);
+const b1=x=>x?'1':'0';
+$('saveN').onclick=async()=>{await post('/api/config',{topic:$('s_topic').value.trim(),nMile:b1($('s_nMile').checked),nCool:b1($('s_nCool').checked),nWatch:b1($('s_nWatch').checked)});toast('Saved')};
+$('testN').onclick=async()=>{await post('/api/notify-test');toast('Test sent — check your devices')};
+$('saveP').onclick=async()=>{if($('s_tx').checked&&!S.cfg.tx&&!confirm('Only turn this on if pin 2 of the CH340G is wired to GPIO7. While on, avoid using the printer USB port at the same time.')){$('s_tx').checked=false;return}
+ await post('/api/config',{name:$('s_name').value.trim()||'Ender 3',watts:$('s_watts').value,price:$('s_price').value,baud:$('s_baud').value,tx:b1($('s_tx').checked)});toast('Saved')};
+$('saveW').onclick=async()=>{if(!$('s_ssid').value.trim())return;await post('/api/config',{ssid:$('s_ssid').value.trim(),pass:$('s_pass').value});await post('/api/reboot');toast('Restarting…')};
+const demo=async()=>{const on=!(S&&S.demo);await post('/api/demo',{on:on?'1':'0'});toast(on?'Demo print started (about 3 minutes)':'Demo stopped');document.querySelector('[data-t=live]').click()};
+$('demoB').onclick=demo;$('demoA').onclick=e=>{e.preventDefault();demo()};
+$('rst').onclick=async()=>{await post('/api/reboot');toast('Restarting…')};
+$('clr').onclick=async()=>{if(confirm('Reset odometer and history?')){await post('/api/reset-stats');toast('Cleared')}};
+$('upd').onclick=async()=>{const f=$('fw').files[0];if(!f)return toast('Pick the .bin first');const fd=new FormData();fd.append('fw',f);toast('Uploading… don\'t close');const r=await fetch('/update',{method:'POST',body:fd});toast(await r.text())};
+$('copyG').onclick=()=>{const t=$('g1').textContent+'\n'+$('g2').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied'),()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast('Copied')})};
+const num=id=>parseFloat($(id).value);
+function calc(){const a=num('es1'),b=num('es2'),c=num('es3');$('esr').textContent=c>0?('New e-steps: '+(a*b/c).toFixed(1)+'  →  M92 E'+(a*b/c).toFixed(1)+' then M500'):'Mark the filament 120 mm above the extruder, extrude 100 mm, measure what\'s left.';
+ const w=num('fl1'),m=num('fl2'),f=num('fl3');$('flr').textContent=m>0?('New flow: '+(f*w/m).toFixed(1)+'%'):'Print a single-wall cube and measure it with calipers.';
+ const s=num('sp1'),e=num('sp2'),n=num('sp3');if(s>0){const left=s-e,mt=left*0.335;$('spr').textContent=left.toFixed(0)+' g left (≈'+mt.toFixed(0)+' m). '+(n>0?(left>=n*1.05?'Enough, with '+(left-n).toFixed(0)+' g to spare.':left>=n?'Just barely — risky.':'Not enough: short by '+(n-left).toFixed(0)+' g.'):'')}}
+document.querySelectorAll('#tools input').forEach(i=>i.oninput=calc);
+
+/* 3D G-code viewer: parses extrusion moves, follows the live print by byte position or layer */
+const G={seg:null,lay:null,off:[],n:0,L:0,yaw:-.6,pit:.45,zm:1,cx:0,cy:0,cz:0,R:100,cur:-1};
+$('gf').onchange=e=>{const f=e.target.files[0];if(!f)return;$('ginfo').textContent='Reading '+f.name+'…';const r=new FileReader();r.onload=()=>{parseG(r.result,f.name);G.size=f.size;cacheSet(f.name,r.result,f.size)};r.readAsText(f)};
+function parseG(t,name,cached){const max=2e5;let kx=false,ky=false,x=0,y=0,z=0,e=0,rel=false,relE=false,lz=-1,L=-1,pos=0,fil=0;const S=[],Ly=[],off=[];
+ const lines=t.split('\n');const step=Math.max(1,Math.ceil(lines.length/(max*1.4)));
+ for(let i=0;i<lines.length;i++){const l=lines[i];pos+=l.length+1;const c=l.indexOf(';'),cmd=(c>=0?l.slice(0,c):l).trim().toUpperCase();if(!cmd)continue;
+  if(cmd==='G91'){rel=true;relE=true;continue}if(cmd==='G90'){rel=false;relE=false;continue}if(cmd==='M83'){relE=true;continue}if(cmd==='M82'){relE=false;continue}
+  if(cmd.startsWith('G92')){const m=/E(-?[\d.]+)/.exec(cmd);if(m)e=+m[1];continue}
+  if(!(cmd.startsWith('G1')||cmd.startsWith('G0')))continue;
+  let nx=x,ny=y,nz=z,ne=e,hasE=false;for(const w of cmd.split(/\s+/)){const v=+w.slice(1);if(isNaN(v))continue;
+   switch(w[0]){case'X':nx=rel?x+v:v;kx=true;break;case'Y':ny=rel?y+v:v;ky=true;break;case'Z':nz=rel?z+v:v;break;case'E':ne=relE?e+v:v;hasE=true}}
+  if(hasE&&ne>e&&kx&&ky&&(x||y)&&(nx!==x||ny!==y)){fil+=ne-e;if(nz!==lz){lz=nz;L++;off.push(pos)}if(i%step===0||L<3){S.push(x,y,z,nx,ny,nz);Ly.push(L)}}
+  x=nx;y=ny;z=nz;e=ne}
+ if(!S.length){$('ginfo').textContent='No extrusion moves found in '+name;return}
+ G.seg=new Float32Array(S);G.lay=new Uint16Array(Ly);G.off=off;G.L=L+1;G.n=Ly.length;G.size=pos;
+ let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(let i=0;i<S.length;i+=3)for(let k=0;k<3;k++){a[k]=Math.min(a[k],S[i+k]);b[k]=Math.max(b[k],S[i+k])}
+ G.cx=(a[0]+b[0])/2;G.cy=(a[1]+b[1])/2;G.cz=(a[2]+b[2])/2;G.R=Math.max(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2||50;G.z0=a[2];
+ const g=fil*2.98/1000;$('ginfo').textContent=name+' · '+G.L+' layers · '+(fil/1000).toFixed(1)+' m · ≈'+g.toFixed(0)+' g PLA';$('sp3').value=g.toFixed(0);calc();post('/api/job',{g:g.toFixed(1)});
+ $('gl').max=G.L-1;$('gl').value=G.L-1;G.cur=G.L-1;g3()}
+function liveLayer(){if(!S||!G.seg)return-1;if(S.layers)return Math.min(G.L-1,Math.round(S.layer*G.L/S.layers));
+ if(S.pct>=0){const p=S.pct/100*G.size;let i=0;while(i<G.off.length&&G.off[i]<=p)i++;return Math.max(0,i-1)}return-1}
+function g3(){const c=$('g3'),r=c.getBoundingClientRect(),dp=devicePixelRatio||1;if(!r.width||!G.seg)return;c.width=r.width*dp;c.height=r.height*dp;
+ const x=c.getContext('2d');x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,r.width,r.height);
+ const cy=Math.cos(G.yaw),sy=Math.sin(G.yaw),cp=Math.cos(G.pit),sp=Math.sin(G.pit),k=Math.min(r.width,r.height)/(G.R*2.6)*G.zm,ox=r.width/2,oy=r.height/2;
+ const P=(X,Y,Z)=>{X-=G.cx;Y-=G.cy;Z-=G.cz;const a=X*cy-Y*sy,b=X*sy+Y*cy;return[ox+a*k,oy-(Z*sp-b*cp)*k]};
+ // bed outline
+ x.strokeStyle='#26262a';x.lineWidth=1;x.beginPath();const z0=G.cz-G.R*0;[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].forEach(([u,v],i)=>{const q=P(G.cx+u*G.R*1.2,G.cy+v*G.R*1.2,G.z0);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.stroke();
+ const cur=G.cur,s=G.seg,ly=G.lay;x.lineWidth=1.2;
+ [['#3a3a40',l=>l<cur-1],['#8b8b93',l=>l===cur-1],['#f2a65a',l=>l===cur]].forEach(([col,f])=>{x.strokeStyle=col;x.beginPath();
+  for(let i=0;i<G.n;i++){const l=ly[i];if(l>cur||!f(l))continue;const a=P(s[i*6],s[i*6+1],s[i*6+2]),b=P(s[i*6+3],s[i*6+4],s[i*6+5]);x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1])}x.stroke()});
+ x.fillStyle='#8b8b93';x.font='12px system-ui';x.fillText('Layer '+(cur+1)+' / '+G.L,10,18)}
+(()=>{const c=$('g3');let d=null,pin=0;c.onpointerdown=e=>{d=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointerup=()=>d=null;
+ c.onpointermove=e=>{if(!d)return;G.yaw+=(e.clientX-d[0])/150;G.pit=Math.max(.1,Math.min(1.5,G.pit+(e.clientY-d[1])/150));d=[e.clientX,e.clientY];g3()};
+ c.onwheel=e=>{e.preventDefault();G.zm=Math.max(.3,Math.min(8,G.zm*(e.deltaY<0?1.15:.87)));g3()};
+ c.addEventListener('touchmove',e=>{if(e.touches.length===2){const t=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pin)G.zm=Math.max(.3,Math.min(8,G.zm*t/pin));pin=t;d=null;g3()}},{passive:true});c.addEventListener('touchend',()=>pin=0)})();
+$('gl').oninput=()=>{$('gfollow').checked=false;G.cur=+$('gl').value;g3()};
+setInterval(()=>{if(tab!=='v3d'||!G.seg||!$('gfollow').checked)return;const l=liveLayer();if(l>=0&&l!==G.cur){G.cur=l;$('gl').value=l;g3()}},1500);
+document.querySelector('[data-t=v3d]').addEventListener('click',()=>setTimeout(g3,30));addEventListener('resize',()=>{if(tab==='v3d')g3()});
+
+/* Spools: list lives on the ESP32; the ESP32 itself subtracts each print from the active spool */
+let SP={a:'',s:[]},spRem=0;
+const dens={PLA:1.24,'PLA+':1.24,'Silk PLA':1.24,PETG:1.27,TPU:1.21,ABS:1.04,ASA:1.07};
+const gToM=(g,t)=>g/(dens[t]||1.24)/(Math.PI*0.0875*0.0875*100);
+async function loadSp(){try{const j=await (await fetch('/api/spools')).json();SP=j.data&&j.data.s?j.data:{a:'',s:[]};spRem=j.rem;const a=SP.s.find(x=>x.id===SP.a);if(a)a.rem=spRem;drawSp()}catch(e){}}
+async function saveSp(extra){const a=SP.s.find(x=>x.id===SP.a);await post('/api/spools',Object.assign({list:JSON.stringify(SP),name:a?a.n+' '+a.t:'',rem:a?a.rem:0},extra||{}));}
+function drawSp(){const L=$('slist');L.innerHTML='';if(!SP.s.length){L.innerHTML='<div style="color:var(--mu)">No spools yet. Add the one on the printer.</div>'}
+ SP.s.forEach(x=>{const r=document.createElement('div');r.className='row';r.style.gridTemplateColumns='28px 1fr auto auto';const on=x.id===SP.a,pc=Math.max(0,Math.min(100,x.rem/x.w*100));
+  r.innerHTML='<span class="grade" style="background:'+x.c+'"></span><div><div class="n"></div><div class="bar"><i style="width:'+pc+'%;background:'+x.c+'"></i></div></div><small class="num"></small><span style="display:flex;gap:6px"></span>';
+  r.children[1].firstChild.textContent=x.n+' · '+x.t+(on?'  ·  on the printer':'');r.children[2].textContent=Math.round(x.rem)+' g · '+gToM(x.rem,x.t).toFixed(0)+' m';
+  const B=(t,f)=>{const b=document.createElement('span');b.className='btn g';b.style.margin='0';b.style.padding='0 12px';b.textContent=t;b.onclick=f;r.children[3].appendChild(b)};
+  if(!on)B('Use',async()=>{const o=SP.s.find(y=>y.id===SP.a);if(o)o.rem=spRem;SP.a=x.id;spRem=x.rem;await saveSp();toast('Now using '+x.n);drawSp()});
+  B('Weigh',async()=>{const w=prompt('Spool weight on the scale now (g):');if(!w)return;x.rem=Math.max(0,+w-x.e);if(on)spRem=x.rem;await saveSp();toast('Updated: '+Math.round(x.rem)+' g');drawSp()});
+  B('✕',async()=>{if(!confirm('Delete '+x.n+'?'))return;SP.s=SP.s.filter(y=>y!==x);if(on){SP.a='';spRem=0}await saveSp();drawSp()});L.appendChild(r)});
+ if(S)$('s_gph').value=S.fil.gph}
+$('n_add').onclick=async()=>{const n=$('n_n').value.trim()||$('n_t').value;const o=SP.s.find(y=>y.id===SP.a);if(o)o.rem=spRem;
+ const x={id:Date.now().toString(36),n,t:$('n_t').value,c:$('n_c').value,w:+$('n_w').value||1000,e:+$('n_e').value||0,p:+$('n_p').value||0,rem:+$('n_w').value||1000};
+ SP.s.unshift(x);SP.a=x.id;spRem=x.rem;await saveSp();toast('Spool added and in use');drawSp()};
+$('s_gph').onchange=()=>post('/api/spools',{gph:$('s_gph').value});
+$('spl').onclick=()=>document.querySelector('[data-t=tools]').click();
+function spLive(){if(!S)return;const f=S.fil,a=SP.s.find(x=>x.id===SP.a);if(a&&Math.abs(a.rem-f.rem)>0.5){a.rem=f.rem;spRem=f.rem}
+ if(!f.name){$('splt').textContent='No spool set — add one in Tools';$('splc').style.background='';return}
+ $('splc').style.background=a?a.c:'#ececee';let t=f.name+' · '+f.rem+' g left';
+ const live=S.st==='printing'&&S.pct>0;const need=f.job>0?f.job*(live?(100-S.pct)/100:1):(live&&S.el?f.gph*S.el/3600*(100-S.pct)/S.pct:0);
+ if(need>0)t+=need>f.rem?' · ⚠ short by '+Math.round(need-f.rem)+' g':' · enough ✓';$('splt').textContent=t}
+document.querySelector('[data-t=tools]').addEventListener('click',loadSp);
+addEventListener('resize',draw);setInterval(()=>{if(S&&S.st==='printing')art(S)},120);
+/* ---- v1.3: printer controls, features, countdown, kiosk, G-code cache ---- */
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+/* Sound: one AudioContext, unlocked by the first touch (browsers block sound that no tap started) */
+let AC=null,lastPaused=false;
+addEventListener('pointerdown',()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}},{passive:true});
+function beep(){if(LS.get('sound')==='0'||!AC)return;try{[0,.25].forEach(d=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.setValueAtTime(.18,AC.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d+.2);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.22)})}catch(e){}}
+const ctlRes=t=>toast(t);
+async function cmd(a,v){if(S&&!S.cfg.tx){ctlRes('Sending is off. Turn it on in Settings → Printer (pin 2 → GPIO7 wired).');return false}
+ try{const r=await post('/api/cmd',{a,v:v===undefined?0:v});const t=await r.text();ctlRes(r.ok?'✓ Sent':t);return r.ok}catch(e){ctlRes('No answer from Ender Link');return false}}
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a==='cancel'&&!confirm('Cancel this print? Heaters turn off.'))return;cmd(a)});
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(S&&!S.cfg.tx)return ctlRes('Sending is off (Settings → Printer).');const r=await post('/api/preset',{p:b.dataset.p});ctlRes(r.ok?'✓ '+b.dataset.p+' heating':await r.text())});
+/* Sliders follow the printer's real targets unless you are touching them */
+let drag=0;
+const sl=(id,out,send,lbl)=>{const e=$(id);e.oninput=()=>{drag=Date.now();$(out).textContent=lbl(+e.value)};e.onchange=()=>{drag=Date.now();send(+e.value)}};
+const deg=v=>v?v+'°':'off';
+sl('sh','shv',v=>cmd('hot',v),deg);sl('sb','sbv',v=>cmd('bed',v),deg);sl('sf','sfv',v=>cmd('fan',Math.round(v*2.55)),v=>v?v+'%':'off');
+function syncSliders(s){if(Date.now()-drag<4000)return;[['sh','shv',s.ht],['sb','sbv',s.bt]].forEach(([i,o,v])=>{$(i).value=v;$(o).textContent=deg(v)})}
+/* Countdown beep */
+let cdFired=false;
+function cdCheck(left){const mins=+LS.get('cd')||0;if(mins>0&&!cdFired&&left<=mins*60){cdFired=true;beep();toast(Math.max(1,Math.round(left/60))+' min left')}if(left>mins*60+60)cdFired=false}
+/* Kiosk: hides the menu (☰ brings it back for 20 s), keeps the screen on, dims 22:00-07:00 */
+let wl=null;
+async function wake(on){try{if(on&&!wl&&navigator.wakeLock&&document.visibilityState==='visible'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}if(!on&&wl){wl.release();wl=null}}catch(e){}}
+function kioskApply(){const k=LS.get('kiosk')==='1',h=new Date().getHours();document.body.classList.toggle('kiosk',k);document.body.classList.toggle('night',k&&(h>=22||h<7));wake(k)}
+$('kx').onclick=()=>{document.body.classList.add('menu');clearTimeout($('kx')._t);$('kx')._t=setTimeout(()=>document.body.classList.remove('menu'),20000)};
+document.addEventListener('visibilitychange',kioskApply);kioskApply();setInterval(kioskApply,60000);
+/* Feature switches: firmware ones as bits, screen ones (sound, kiosk, countdown) stay on this device */
+$('saveF').onclick=async()=>{const bit=(id,b)=>$(id).checked?b:0;const feat=bit('f_pause',1)|bit('f_runout',2)|bit('f_off',4)|bit('f_tl',8)|(S&&S.cfg.feat&16);
+ const okUrl=u=>!u||/^http:\/\//.test(u);if(!okUrl($('s_offUrl').value.trim())||!okUrl($('s_camUrl').value.trim()))return toast('URLs must start with http://');
+ if(bit('f_off',4)&&!$('s_offUrl').value.trim())return toast('Add the switch URL first');
+ await post('/api/feat',{feat,offUrl:$('s_offUrl').value.trim(),camUrl:$('s_camUrl').value.trim()});
+ LS.set('kiosk',$('f_kiosk').checked?'1':'0');LS.set('sound',$('f_sound').checked?'1':'0');LS.set('cd',Math.max(0,+$('f_cd').value||0));kioskApply();toast('Features saved')};
+/* Guided calibration for a stock Ender 3 (no levelling sensor) */
+const CAL=[['Home the axes','Clear the bed. The head goes to its home corner.',[['Home','home']]],
+ ['Level the bed (paper test)','Slide a sheet of paper under the nozzle at each point and turn the knob under that corner until the paper drags a little. Do two rounds.',[['Front left','corner',0],['Front right','corner',1],['Back right','corner',2],['Back left','corner',3],['Centre','corner',4],['Done: lift','lift']]],
+ ['Hotend PID','The fan runs and the hotend cycles around 210 °C for about 3 minutes. Keep hands clear. The result is applied automatically.',[['Start PID','pidhot']]],
+ ['Bed PID (optional)','Only if your firmware has bed PID; otherwise the Console says it is not supported. Skip it then.',[['Start bed PID','pidbed']]],
+ ['Extruder e-steps','Mark the filament 120 mm above the extruder. This heats to 200 °C and pushes 100 mm slowly. Measure what is left to the mark and type it in the calculator below.',[['Heat and extrude 100 mm','extrude']]],
+ ['Apply and save','Sends the new e-steps from the calculator below and stores everything in the printer (M500).',[['Apply e-steps and save','esteps'],['Save only','save']]]];
+let calI=0;
+function calDraw(){const c=CAL[calI];$('cal_t').textContent=(calI+1)+' · '+c[0];$('cal_d').textContent=c[1];const box=$('cal_run').parentNode;box.querySelectorAll('.cs').forEach(e=>e.remove());$('cal_run').style.display='none';
+ c[2].forEach(([t,a,v])=>{const b=document.createElement('span');b.className='btn cs';b.textContent=t;b.onclick=async()=>{let val=v;
+  if(a==='esteps'){const e=num('es1')*num('es2')/num('es3');if(!(e>50&&e<2000))return $('cal_r').textContent='Fill the e-steps calculator first (Tools, below).';val=e.toFixed(1)}
+  if(await cmd(a,val))$('cal_r').textContent='Sent: '+t+'. Watch the Console for "ok" before the next one.'};box.insertBefore(b,$('cal_prev'))});
+ $('cal_r').textContent='Step '+(calI+1)+' of '+CAL.length}
+$('cal_next').onclick=()=>{calI=Math.min(CAL.length-1,calI+1);calDraw()};
+$('cal_prev').onclick=()=>{calI=Math.max(0,calI-1);calDraw()};calDraw();
+/* G-code cache: Marlin reports short SD names (DRAGON~1.GCO) but also the exact byte size, so files are matched by size.
+   Keeps the last 2 files opened in the 3D tab on this device. */
+const DBP=()=>new Promise((res,rej)=>{const r=indexedDB.open('gcache',2);r.onupgradeneeded=()=>{try{r.result.deleteObjectStore('f')}catch(e){}r.result.createObjectStore('f')};r.onsuccess=()=>res(r.result);r.onerror=rej});
+async function cacheSet(name,text,size){try{const d=await DBP();const st=d.transaction('f','readwrite').objectStore('f');const k=st.getAllKeys();k.onsuccess=()=>{const ks=k.result.sort((a,b)=>b.split('|')[0]-a.split('|')[0]);ks.slice(1).forEach(x=>st.delete(x));st.put(text,Date.now()+'|'+size+'|'+name)}}catch(e){}}
+async function cacheFind(size){try{const d=await DBP();return await new Promise(res=>{const st=d.transaction('f').objectStore('f'),k=st.getAllKeys();k.onsuccess=()=>{const key=k.result.find(x=>+x.split('|')[1]===size);if(!key)return res(null);const g=st.get(key);g.onsuccess=()=>res({name:key.split('|').slice(2).join('|'),text:g.result})}})}catch(e){return null}}
+let triedSz=0;
+setInterval(async()=>{if(!S||!S.fsz||triedSz===S.fsz||(S.st!=='printing'&&S.st!=='heating'))return;if(G.seg&&G.size===S.fsz)return;triedSz=S.fsz;const f=await cacheFind(S.fsz);
+ if(f){parseG(f.text,f.name,true);$('ginfo').textContent='Following '+f.name+' (opened on this device before)'}else if(!G.seg)$('ginfo').textContent='Printing '+S.file+'. Open its .gcode here once and next time it loads by itself.'},3000);
+poll();temps();loadHist();logs();loadSp();setInterval(temps,60000);
+/* ---- v1.4: remote access ---- */
+const RURL='https://tomgarro.github.io/ender-link/';
+const rLink=()=>S&&S.cfg.ck?RURL+'#unir='+S.cfg.ck:'';
+function rmtPill(){const a=S.age==null?null:Math.round(S.age/1000);$('wifi').textContent=S.cached?'Offline · last copy':'Remote · '+(a==null?'—':a<5?'live':a<90?a+' s ago':Math.round(a/60)+' min ago');
+ $('dev').innerHTML='';[['Firmware',S.v],['Mode','Remote (cloud relay)'],['Up',fmt(S.up)]].forEach(([k,v])=>{const d=document.createElement('div');d.textContent=k+': '+v;$('dev').appendChild(d)})}
+function rmtFill(){const c=S.cfg,r=S.rmt||{};$('f_cloud').checked=!(c.feat&16);
+ $('rmtInfo').textContent=!r.on?'Off: the printer is only reachable on the home Wi-Fi.':r.ok<0?(r.err?'Can\'t reach the relay yet (error '+r.err+'). Retrying…':'Starting…'):'On · last sync '+r.ok+' s ago'+(r.watch?' · someone is watching remotely':'')}
+$('f_cloud').onchange=async()=>{const feat=(S.cfg.feat&~16)|($('f_cloud').checked?0:16);const r=await post('/api/feat',{feat});if(r.ok){S=await r.json();rmtFill();toast($('f_cloud').checked?'Remote access on':'Remote access off')}};
+$('rmtQrB').onclick=()=>{const l=rLink(),q=$('rmtQr');if(!S.rmt||!S.rmt.on)return toast('Turn remote access on first');if(q.style.display==='block'){q.style.display='none';return}
+ const g=qrcode(0,'M');g.addData(l);g.make();q.innerHTML=g.createSvgTag({cellSize:4,margin:2,scalable:true});q.style.display='block'};
+$('rmtSend').onclick=async()=>{const r=await post('/api/remote-link');toast(r.ok?'Link sent to your ntfy devices':await r.text())};
+$('rmtCopy').onclick=()=>{const l=rLink();if(!l)return;const t=document.createElement('textarea');t.value=l;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();toast(ok?'Link copied':'Copy failed: use the QR')};
+</script>
+</body>
+</html>
