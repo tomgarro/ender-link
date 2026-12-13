@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.15.1">
+<meta name="app-version" content="1.15.2">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -633,7 +633,7 @@ async function loadCloud(){const w=$('clw');if(!(S&&S.cfg&&S.cfg.ib)){w.style.di
   bt(e.st==='queued'?'Cancel':'🗑',()=>clCall('/api/cloud/delete','&n='+encodeURIComponent(e.n),1),1,()=>{if(!confirm('Remove "'+e.name+'" from the cloud inbox?'+(e.st==='queued'?'\nIt has not reached the SD yet.':'')))return false;d.remove()});
   if(dl){const I=dlInfo(e.size),pb=document.createElement('div');pb.className='dlbar'+(I.f?' fast':'');pb.innerHTML='<i style="width:'+I.p+'%"></i>'+(I.f&&!localStorage.noegg?'<b style="left:'+I.p+'%">🛸</b>':'');d.appendChild(pb);
    const w=document.createElement('small');w.className='mt';w.style.cssText='display:block;clear:both';w.textContent=I.t;d.appendChild(w)}
-  else if(e.st==='queued'){const w=document.createElement('small');w.className='mt';w.style.cssText='display:block;clear:both';w.textContent=S.mh&&S.mh<65000?'The printer is low on memory; it will retry in a moment':'The printer checks the cloud every 30 s and starts by itself';d.appendChild(w)}
+  else if(e.st==='queued'){const w=document.createElement('small');w.className='mt';w.style.cssText='display:block;clear:both';w.textContent=S.mh&&(S.mh<34000||S.fh<70000)?'Ender Link is short on memory right now; it retries every 30 s':'The printer checks the cloud every 30 s and starts by itself';d.appendChild(w)}
   d.appendChild(a);L.appendChild(d)})}
 {let n=0,t=0;$('clw').querySelector('h3').onclick=()=>{const m=Date.now();n=m-t<1200?n+1:1;t=m;if(n<5||localStorage.noegg)return;n=0;const u=document.createElement('div');u.textContent='🛸';u.style.cssText='position:fixed;left:-60px;top:40%;font-size:44px;z-index:99;transition:left 2.4s linear,top 2.4s ease-in-out;pointer-events:none';document.body.appendChild(u);requestAnimationFrame(()=>requestAnimationFrame(()=>{u.style.left='110%';u.style.top='20%'}));setTimeout(()=>u.remove(),2600)}}
 // Every so often a file sent from the phone gets beamed up by a tiny UFO
