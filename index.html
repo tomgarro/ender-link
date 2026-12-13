@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.10.1">
+<meta name="app-version" content="1.10.2">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
 html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;height:100%}
 body{display:flex;flex-direction:column;overflow-x:hidden}
 .num{font-variant-numeric:tabular-nums}
-header{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--ln);background:linear-gradient(#0e0e10,#0a0a0b)}
+header{display:flex;align-items:center;gap:14px;padding:calc(10px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 10px calc(18px + env(safe-area-inset-left));border-bottom:1px solid var(--ln);background:linear-gradient(#0e0e10,#0a0a0b)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:.3px;cursor:default;user-select:none}
 .brand svg{width:28px;height:28px}
 .pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;background:var(--s2);border:1px solid var(--ln);color:var(--mu);font-size:13px;white-space:nowrap}
@@ -77,7 +77,7 @@ pre{background:#060607;border:1px solid var(--ln);border-radius:12px;padding:12p
 .glow{animation:gl 2.4s ease-in-out infinite}@keyframes gl{50%{opacity:.55}}
 @keyframes ufo{0%{transform:translate(0,0)}40%{transform:translate(0,-70px) scale(1.15)}100%{transform:translate(260px,-160px) scale(.3);opacity:0}}
 @media (max-width:900px){
- header{flex-wrap:wrap;padding:10px 12px}nav{order:9;margin:0;width:100%;justify-content:space-between}nav button{padding:9px 5px;font-size:12.5px}
+ header{flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left))}nav{order:9;margin:0;width:100%;justify-content:space-between}nav button{padding:9px 5px;font-size:12.5px}
  main{padding:12px}.grid{grid-template-columns:1fr;height:auto}section{height:auto}#live{height:auto}
  .hero{flex-direction:column}.ringw{width:min(260px,70vw)}.ins{grid-template-columns:1fr 1fr}.chartc{height:220px;flex:none}
  #con{height:60vh}.scroll{height:auto}
@@ -92,7 +92,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
 #night{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:8;transition:opacity 2s}body.night #night{opacity:.6}
 .ctl .btn.on{background:var(--hot);color:#000;border-color:var(--hot)}
 .stepbox{border:1px solid var(--ln);border-radius:14px;padding:14px;background:var(--s2);margin-top:10px}
-.remote nav button[data-t=console],.remote nav button[data-t=set],.remote nav button[data-t=files]{display:none}
+.remote nav button[data-t=console],.remote nav button[data-t=files]{display:none}.rm{display:none}.remote #set .card.rm{display:block}.remote #set .card:not(.rm){display:none}main{padding-bottom:env(safe-area-inset-bottom)}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}.fh{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}.fh h3{margin:0 8px 0 0;font-size:15px}.fh .btn{margin:0 0 0 auto}
 .fc{display:grid;grid-template-columns:128px 1fr;gap:12px;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:10px;min-width:0}.fc canvas{width:128px;height:128px;background:#0d0d0f;border-radius:10px;border:1px solid var(--ln)}
 .fc .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small{color:var(--mu);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small.mt{white-space:normal}.fc .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.fc .btn{margin:0;min-height:44px;padding:0 12px}.fc.off .acts{opacity:.4}
@@ -237,6 +237,11 @@ M27 S10 ; report SD progress every 10 s</pre>
 </section>
 
 <section id="set"><div class="scroll"><div class="two">
+ <div class="card rm"><h3>This phone</h3>
+  <p style="color:var(--mu);margin:0 0 10px">Printer notifications on this phone: print started, halfway, finished, ready to print, problems. Works best with Ender Link added to the home screen.</p>
+  <div class="sw">Notifications <b id="pnState" style="font-weight:600">…</b></div>
+  <span class="btn" id="pnBtn">Turn on</span> <span class="btn g" id="pnTest">Send a test</span>
+  <p style="color:var(--dim);margin:14px 0 0;font-size:13px">Printer settings, console, files and firmware are only at home: open http://ender.local on the same Wi-Fi.</p></div>
  <div class="card"><h3>Notifications</h3>
   <label>ntfy topic</label><input id="s_topic">
   <div class="sw">Halfway and almost-done<input type="checkbox" id="s_nMile"></div>
@@ -526,12 +531,15 @@ async function loadFiles(){const n=$('fnote');n.textContent='Reading the SD…';
  $('fup').textContent=S&&S.dl?'Copying from the cloud inbox: '+dlInfo(0).n+' · '+dlInfo(0).t:S&&S.upr&&/^Failed/.test(S.upr)?'Last upload: '+S.upr:'';$('fup').style.display=$('fup').textContent?'block':'none';$('fup').style.color=S&&S.dl?'var(--tx)':'var(--hot)';
  n.textContent=j.live?FL.length+' file'+(FL.length==1?'':'s'):(j.busy?'Printer busy: showing what was sent':'Printer not answering: showing what was sent');renderFiles();loadCloud()}
 // Remote app: phone notifications through tom-push (Tom Kit). Hidden at home (plain http cannot receive push).
-(function(){const b=$('bell');if(!window.REMOTE||!window.TomPush||location.protocol!=='https:')return;
- const show=st=>{b.style.display='';b.textContent=st==='on'?'🔔 On':st==='denied'?'🔕 Blocked':'🔔 Notify me';b.style.opacity=st==='on'?.7:1};
+(function(){const b=$('bell');if(!window.REMOTE||!window.TomPush||location.protocol!=='https:'){const c=$('pnState');if(c)c.textContent=window.REMOTE?'not available in this browser':'';return}
+ let cur='off';const L={on:'On',off:'Off',denied:'Blocked in the browser','install-first':'Add to home screen first',unsupported:'Not available in this browser'};
+ const show=st=>{cur=st;b.style.display='';b.textContent=st==='on'?'🔔 On':st==='denied'?'🔕 Blocked':'🔔 Notify me';b.style.opacity=st==='on'?.7:1;
+  $('pnState').textContent=L[st]||st;$('pnBtn').textContent=st==='on'?'Turn off':'Turn on';$('pnTest').style.display=st==='on'?'':'none'};
  const ref=()=>TomPush.state().then(show).catch(()=>{});addEventListener('load',ref);
- b.onclick=async()=>{const st=await TomPush.state();try{if(st==='on'){await TomPush.disable();toast('Notifications off on this phone')}
+ const tog=async()=>{const st=await TomPush.state();try{if(st==='on'){await TomPush.disable();toast('Notifications off on this phone')}
   else if(st==='install-first')toast('Add Ender Link to the home screen first');else if(st==='denied')toast('Notifications are blocked for this site in the browser settings');
-  else{await TomPush.enable('tom');toast('Done: this phone gets the printer’s notifications')}}catch(e){toast(e.message==='denied'?'Permission not given':'Could not turn them on')}ref()}})();
+  else{await TomPush.enable('tom');toast('Done: this phone gets the printer’s notifications')}}catch(e){toast(e.message==='denied'?'Permission not given':'Could not turn them on')}ref()};
+ b.onclick=tog;$('pnBtn').onclick=tog;$('pnTest').onclick=async()=>{await post('/api/notify-test');toast('Test sent: it arrives when the printer checks in (up to 20 s)')}})();
 // Upload progress from S.dl = "name|pct|bytes per second|fast"
 function dlInfo(size){if(!S||!S.dl)return null;const a=S.dl.split('|'),p=+a[1]||0,r=+a[2]||0,f=a[3]==='1';let t=(f?'⚡ Fast · ':'')+p+'%';
  if(r>0){t+=' · '+(r/1024).toFixed(r<10240?1:0)+' KB/s';if(size){const s=size*(100-p)/100/r;t+=' · '+(s<90?Math.max(1,Math.round(s))+' s':Math.round(s/60)+' min')+' left'}}return{n:a[0],p,f,t}}
