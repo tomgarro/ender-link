@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.14.0">
+<meta name="app-version" content="1.15.1">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -65,6 +65,7 @@ input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px soli
 .btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--tx);color:#000;font-weight:600;margin-top:12px}
 .btn.g{background:var(--s2);color:var(--tx);border:1px solid var(--ln)}
 .res{margin-top:12px;padding:12px;border-radius:12px;background:var(--s2);border:1px dashed var(--ln);min-height:44px}
+.wfg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 12px;margin:4px 0 8px}.wfg i{font-style:normal;font-size:12px;color:var(--mu);margin-left:3px;font-weight:400}.wfg>div{display:flex;flex-direction:column;gap:2px;min-width:0}.wfg small{color:var(--mu);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wfg b{font-size:20px}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln)}
 .sw input{width:auto;min-height:0;transform:scale(1.4)}
 #con{font:12.5px/1.55 ui-monospace,Consolas,monospace;background:#060607;border:1px solid var(--ln);border-radius:14px;padding:12px;height:calc(100% - 110px);overflow:auto;white-space:pre-wrap;word-break:break-all}
@@ -287,7 +288,17 @@ M27 S10 ; report SD progress every 10 s</pre>
   <div id="dev" style="color:var(--mu)"></div>
   <span class="btn g" id="demoB">Demo print</span> <span class="btn g" id="rst">Restart</span> <span class="btn g" id="clr">Reset odometer</span>
   <label>Firmware update (.bin)</label><input type="file" id="fw" accept=".bin"><span class="btn g" id="upd">Upload</span></div>
- <div class="card"><h3>Wi-Fi</h3><label>Network</label><input id="s_ssid"><label>Password</label><input id="s_pass" type="password"><span class="btn g" id="saveW">Save and restart</span></div>
+ <div class="card" id="wfc"><h3>Wi-Fi</h3>
+  <div class="wfg"><div><small>Signal now</small><b class="num" id="wf_r">—</b><small id="wf_rq">&nbsp;</small></div><div><small>Last hour</small><b class="num" id="wf_a">—</b><small id="wf_ax">&nbsp;</small></div><div><small>Drops</small><b class="num" id="wf_d">—</b><small id="wf_dx">&nbsp;</small></div><div><small>Offline</small><b class="num" id="wf_o">—</b><small id="wf_ox">&nbsp;</small></div></div>
+  <canvas id="wf_cv" height="56" style="width:100%;height:56px;display:block;margin:6px 0 2px"></canvas>
+  <div id="wf_info" style="color:var(--mu);font-size:12px"></div>
+  <label>Transmit power</label><select id="wf_tx"><option value="78">19.5 dBm (max)</option><option value="76">19 dBm</option><option value="74">18.5 dBm</option><option value="68">17 dBm</option><option value="60">15 dBm</option><option value="52">13 dBm</option><option value="44">11 dBm</option><option value="34">8.5 dBm</option></select>
+  <div class="sw">Static IP and remembered channel (reconnects in about a second)<input type="checkbox" id="wf_st"></div>
+  <div id="wf_sw" style="display:none;font-size:13px;margin:8px 0"></div>
+  <span class="btn" id="wf_find">Find the best power</span> <span class="btn g" id="wf_rst">Reset counters</span> <a class="btn g" href="/status" target="_blank" rel="noopener">Report</a>
+  <div style="color:var(--mu);font-size:12px;margin-top:8px">Signal is how well the ESP32 hears the router; power is how loud it answers. Some SuperMini boards answer better at a lower power: "Find the best power" tries six levels for about two minutes and keeps the one that loses fewer replies.</div>
+  <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--mu);min-height:44px;display:flex;align-items:center">Change network</summary>
+  <label>Network</label><input id="s_ssid"><label>Password</label><input id="s_pass" type="password"><span class="btn g" id="saveW">Save and restart</span></details></div>
 </div></div></section>
 </main>
 <div class="toast" id="toast"></div><div id="night"></div>
@@ -661,6 +672,42 @@ $('upg').onclick=()=>{const f=$('upf').files[0],r=$('upr');if(!f){r.textContent=
   else{$('upb').style.width='0';r.textContent='Failed: '+(m||('HTTP '+x.status))}};
  x.onerror=()=>{$('upg').style.opacity='';r.textContent='Connection lost. Check the printer and try again.'};
  x.open('POST','/api/files/local');x.send(fd)};
+/* Wi-Fi diagnostics (v1.14): /api/wifi every 5 s while Settings is open at home */
+let WF=null,wfBusy=false;const wfQ=q=>q>-60?'excellent':q>-70?'good':q>-80?'weak':'poor';
+const wfDur=s=>s<60?s+' s':s<3600?Math.round(s/60)+' min':(s/3600).toFixed(1)+' h';
+function wfDraw(){const c=$('wf_cv');if(!c||!WF)return;const d=devicePixelRatio||1,w=c.clientWidth,h=56;if(!w)return;c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);x.clearRect(0,0,w,h);
+ const y=v=>h-4-(Math.max(-95,Math.min(-50,v))+95)/45*(h-8);x.fillStyle='rgba(255,255,255,.04)';x.fillRect(0,y(-70),w,y(-80)-y(-70));
+ x.strokeStyle='rgba(255,255,255,.12)';x.setLineDash([3,4]);[-60,-70,-80].forEach(v=>{x.beginPath();x.moveTo(24,y(v));x.lineTo(w,y(v));x.stroke()});x.setLineDash([]);
+ x.fillStyle='#8a8a90';x.font='10px system-ui';[-60,-70,-80].forEach(v=>x.fillText(v,2,y(v)+3));
+ const r=WF.rh||[];if(r.length<2){x.fillText('collecting… (one point every 30 s)',30,h/2);return}
+ x.strokeStyle='#ececee';x.lineWidth=1.5;x.beginPath();r.forEach((v,i)=>{const px=26+i*(w-28)/119;i?x.lineTo(px,y(v)):x.moveTo(px,y(v))});x.stroke()}
+function wfFill(){const w=WF;if(!w)return;$('wf_r').innerHTML=w.on?w.rssi+'<i>dBm</i>':'off';$('wf_rq').textContent=w.on?wfQ(w.rssi):'reconnecting…';
+ $('wf_a').innerHTML=w.avg?w.avg+'<i>dBm avg</i>':'—';$('wf_ax').textContent=w.avg?'min '+w.min+' · max '+w.max:' ';
+ $('wf_d').textContent=w.drops;$('wf_dx').textContent=w.drops?(w.lastDrop>=0?wfDur(w.lastDrop)+' ago':'')+(w.reason?' · '+w.why:''):'none since boot';
+ $('wf_o').textContent=wfDur(w.downS);$('wf_ox').textContent='of '+wfDur(w.upS)+(w.back?' · back in '+(w.back/1000).toFixed(1)+' s':'');
+ $('wf_info').textContent='Channel '+w.ch+' · '+w.ip+(w.static&&w.learnt?' (static)':' (DHCP)')+' · power '+(w.txNow/4)+' dBm'+(w.txTest?' (testing)':'')+(w.rebegin?' · link restarted '+w.rebegin+'×':'');
+ if(!wfBusy&&document.activeElement!==$('wf_tx'))$('wf_tx').value=String(w.tx);$('wf_st').checked=w.static;wfDraw()}
+async function wfLoad(n=0){if(window.REMOTE)return;const a=new AbortController(),k=setTimeout(()=>a.abort(),4000);
+ try{const r=await fetch('/api/wifi',{cache:'no-store',signal:a.signal});if(r.ok){WF=await r.json();wfFill();return}}catch(e){}finally{clearTimeout(k)}
+ if(!WF)$('wf_rq').textContent='no answer, retrying…';if(n<3)setTimeout(()=>wfLoad(n+1),800)}
+setInterval(()=>{if(tab==='set'&&!wfBusy)wfLoad()},5000);addEventListener('resize',wfDraw);
+document.querySelector('nav button[data-t=set]')?.addEventListener('click',()=>setTimeout(wfLoad,50));
+$('wf_tx').onchange=async e=>{const v=e.target.value;if(WF){WF.tx=WF.txNow=+v;wfFill()}toast('Power '+(v/4)+' dBm');try{const r=await post('/api/wifi',{tx:v});if(r.ok){WF=await r.json();wfFill()}}catch(_){toast('Saved here, the printer did not answer yet')}};
+$('wf_st').onchange=async e=>{const v=e.target.checked;if(WF){WF.static=v;wfFill()}toast(v?'Static IP from the next reconnect':'DHCP from the next reconnect');try{await post('/api/wifi',{static:v?1:0})}catch(_){}};
+$('wf_rst').onclick=async()=>{if(WF){WF.drops=0;WF.downS=0;WF.rebegin=0;WF.rh=[];wfFill()}try{const r=await post('/api/wifi',{reset:1});if(r.ok){WF=await r.json();wfFill()}}catch(_){}};
+$('wf_find').onclick=async()=>{if(wfBusy)return;if(S&&(S.st==='printing'||S.dl))if(!confirm('Something is running. The test can make the printer unreachable for a few seconds. Go on?'))return;
+ wfBusy=true;const L=[78,68,60,52,44,34],res=[],box=$('wf_sw');box.style.display='block';$('wf_find').textContent='Testing…';
+ const row=()=>box.innerHTML=res.map(r=>`<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--ln)"><span>${r.l/4} dBm</span><span class="num">${r.n?Math.round(100*r.ok/r.n)+'% replies · '+(r.ok?r.med+' ms':'—'):'…'}</span></div>`).join('');
+ for(const l of L){const r={l,ok:0,n:0,t:[]};res.push(r);row();try{await post('/api/wifi',{tx:l,test:1})}catch(_){}
+  await new Promise(z=>setTimeout(z,2500));const end=Date.now()+18000;
+  while(Date.now()<end){const a=new AbortController(),t0=performance.now(),k=setTimeout(()=>a.abort(),1500);r.n++;
+   try{const q=await fetch('/api/wifi',{cache:'no-store',signal:a.signal});if(q.ok){r.ok++;r.t.push(performance.now()-t0)}}catch(_){}clearTimeout(k);
+   r.t.sort((a,b)=>a-b);r.med=r.t.length?Math.round(r.t[r.t.length>>1]):0;row();await new Promise(z=>setTimeout(z,350))}}
+ const best=res.slice().sort((a,b)=>(b.ok/b.n)-(a.ok/a.n)||a.med-b.med)[0];
+ if(best&&best.ok){try{await post('/api/wifi',{tx:best.l});toast('Kept '+best.l/4+' dBm: '+Math.round(100*best.ok/best.n)+'% replies')}catch(_){toast('The printer stopped answering: it goes back to its saved power in 45 s')}}
+ else toast('No level answered: it keeps the saved power');
+ box.insertAdjacentHTML('beforeend',best&&best.ok?`<div style="color:var(--mu);margin-top:4px">Kept ${best.l/4} dBm.</div>`:'');
+ $('wf_find').textContent='Find the best power';wfBusy=false;wfLoad()};
 $('saveW').onclick=async()=>{if(!$('s_ssid').value.trim())return;await post('/api/config',{ssid:$('s_ssid').value.trim(),pass:$('s_pass').value});await post('/api/reboot');toast('Restarting…')};
 const demo=async()=>{const on=!(S&&S.demo);await post('/api/demo',{on:on?'1':'0'});toast(on?'Demo print started (about 3 minutes)':'Demo stopped');document.querySelector('[data-t=live]').click()};
 $('demoB').onclick=demo;$('demoA').onclick=e=>{e.preventDefault();demo()};
