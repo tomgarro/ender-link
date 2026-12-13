@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.13.0">
+<meta name="app-version" content="1.14.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -93,7 +93,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
 .ctl .btn.on{background:var(--hot);color:#000;border-color:var(--hot)}
 .stepbox{border:1px solid var(--ln);border-radius:14px;padding:14px;background:var(--s2);margin-top:10px}
 .remote nav button[data-t=console]{display:none}.rm{display:none}.remote #set .card.rm{display:block}.remote #set .card:not(.rm):not(.rmok){display:none}.remote .hm{display:none}main{padding-bottom:env(safe-area-inset-bottom)}
-.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}.fh{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}.fh h3{margin:0 8px 0 0;font-size:15px}.fh .btn{margin:0 0 0 auto}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}.fh{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}.fh h3{margin:0 8px 0 0;font-size:15px}.fh .btn{margin:0 0 0 auto}.fh .btn+.btn{margin-left:0}
 .fc{display:grid;grid-template-columns:128px 1fr;gap:12px;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:10px;min-width:0}.fc canvas{width:128px;height:128px;background:#0d0d0f;border-radius:10px;border:1px solid var(--ln)}
 .fc .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small{color:var(--mu);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small.mt{white-space:normal}.fc .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.fc .btn{margin:0;min-height:44px;padding:0 12px}.fc.off .acts{opacity:.4}
 .dlbar{clear:both;position:relative;height:8px;border-radius:4px;background:#222;margin:12px 0 6px}.dlbar i{display:block;height:100%;border-radius:4px;background:#bbb;transition:width .8s}.dlbar.fast i{background:linear-gradient(90deg,#666,#fff)}.dlbar b{position:absolute;top:-13px;margin-left:-11px;font-size:16px;transition:left .8s;font-weight:normal}
@@ -333,9 +333,9 @@ M27 S10 ; report SD progress every 10 s</pre>
    if(path==='/api/preview'){const F=await loadF();let pv={};try{pv=JSON.parse(F.pv||'{}')}catch(e){}const g=pv[new URLSearchParams(url.split('?')[1]).get('n')];if(!g)return J({},404);
     const bin=atob(g),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return new Response(u8,{status:200,headers:{'Content-Type':'application/octet-stream'}})}
    return J({},404)}
-  const kind={'/api/cmd':'cmd','/api/preset':'preset','/api/notify-test':'notify','/api/job':'job','/api/files/print':'fprint','/api/files/delete':'fdel','/api/queue':'queue','/api/config':'cfg'}[path];
+  const kind={'/api/cmd':'cmd','/api/preset':'preset','/api/notify-test':'notify','/api/job':'job','/api/files/print':'fprint','/api/files/delete':'fdel','/api/queue':'queue','/api/config':'cfg','/api/spools':'spool','/api/history/rename':'hren'}[path];
   if(!kind)return new Response('Only on the home Wi-Fi',{status:403});
-  const b=new URLSearchParams(o&&o.body||''),a=kind==='preset'?b.get('p')||'':kind==='fprint'||kind==='fdel'?b.get('n')||'':b.get('a')||'',v=kind==='job'?b.get('g')||'0':kind==='queue'?b.get('q')||'':kind==='cfg'?b.toString():b.get('v')||'0';
+  const b=new URLSearchParams(o&&o.body||''),a=kind==='hren'?b.get('i')||'0':kind==='preset'?b.get('p')||'':kind==='fprint'||kind==='fdel'?b.get('n')||'':b.get('a')||'',v=kind==='job'?b.get('g')||'0':kind==='queue'?b.get('q')||'':kind==='cfg'||kind==='spool'?b.toString():kind==='hren'?encodeURIComponent(b.get('n')||''):b.get('v')||'0';
   const id=Math.random().toString(36).slice(2,10);
   const w=await patch({c:{stringValue:[id,Date.now(),kind,a,v].join('|')},w:{integerValue:String(Date.now())}});wSent=Date.now();
   if(!w.ok)return new Response('Could not reach the relay',{status:503});
@@ -463,7 +463,9 @@ async function loadHist(){try{hist=await (await fetch('/api/history')).json()}ca
  if(!hist.length){L.innerHTML='<div class="card" style="color:var(--mu)">No prints yet. Finished prints land here with time, heat-up and energy.</div>';return}
  hist.forEach(h=>{const r=document.createElement('div');r.className='row';const ok=h.r==='ok';
   r.innerHTML='<span class="grade" style="background:'+(ok?'#5bbf7a':'#ef5b5b')+'">'+(ok?'✓':'!')+'</span><div class="n"></div><small class="num"></small><small class="num"></small>';
-  r.children[1].textContent=h.f;r.children[2].textContent=fmt(h.d)+(h.g?' · '+Math.round(h.g)+' g':'')+(h.k?' · '+h.k.toFixed(2)+' kWh':'');r.children[3].textContent=h.t?new Date(h.t*1000).toLocaleDateString([], {day:'2-digit',month:'short'}):'';L.appendChild(r)})}
+  r.children[1].textContent=h.f;r.children[2].textContent=fmt(h.d)+(h.g?' · '+Math.round(h.g)+' g':'')+(h.k?' · '+h.k.toFixed(2)+' kWh':'');r.children[3].textContent=h.t?new Date(h.t*1000).toLocaleDateString([], {day:'2-digit',month:'short'}):'';
+  r.style.cursor='pointer';r.title='Tap to rename';r.onclick=async()=>{const i=hist.indexOf(h),n=prompt('Name for this print:',h.f);if(!n||!n.trim()||n===h.f)return;const old=h.f;h.f=n.trim().slice(0,60);r.children[1].textContent=h.f;
+   try{const x=await post('/api/history/rename',{i,n:h.f});if(!x.ok)throw await x.text();toast('Renamed')}catch(e){h.f=old;r.children[1].textContent=old;toast('Not renamed: '+String(e).slice(0,60))}};L.appendChild(r)})}
 async function logs(){if(tab==='console'){try{const j=await (await fetch('/api/log?since='+seq)).json();seq=j.seq;const C=$('con'),f=$('cf').value.toLowerCase(),ht=$('ctemp').checked,end=C.scrollTop+C.clientHeight>=C.scrollHeight-20;
  j.lines.forEach(l=>{if(f&&!l.toLowerCase().includes(f))return;if(ht&&/(^|\s)T:/.test(l))return;const d=document.createElement('div');d.textContent=l;d.className=/error|halted|runaway|mintemp|maxtemp/i.test(l)?'e':/^echo|busy/i.test(l)?'w':l==='ok'?'o':/^>/.test(l)?'s':'';C.appendChild(d)});
  while(C.childNodes.length>400)C.removeChild(C.firstChild);if(end)C.scrollTop=C.scrollHeight}catch(e){}}setTimeout(logs,1000)}
@@ -486,7 +488,7 @@ $('saveP').onclick=async()=>{if($('s_tx').checked&&!S.cfg.tx&&!confirm('Only tur
 
 
 // Files tab: what is on the SD, with the little top-down preview the ESP32 drew while the file went by
-let FL=[],FQ=[],FB=false;
+let FL=[],FQ=[],FB=false,FPend=0,FGone={};/* seamless (standard 8): local changes win over the server list until they are synced */
 const dur=s=>{if(!s)return'';const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?h+'h '+(m<10?'0':'')+m+'m':Math.max(1,m)+' min'};
 function drawPv(cv,buf,mx,f){cv._b=buf;cv._f=f;const N=48,S=3,M=N*S,u=new Uint8Array(buf),lv=i=>(u[i>>1]>>((i&1)*4))&15,c=cv.getContext('2d');
  // the ESP32 sent a 48x48 height map (16 levels): smooth it, light it from the top-left and draw it as soft relief
@@ -584,7 +586,7 @@ function renderFiles(){const L=$('fl'),Q=$('fq');L.innerHTML='';Q.innerHTML='';
 document.addEventListener('dblclick',e=>{const c=e.target.closest&&e.target.closest('.fc canvas');if(!c||localStorage.noegg||!c._f)return;c.style.transition='transform 1.2s cubic-bezier(.3,1.6,.5,1)';c.style.transform='rotate(360deg) scale(1.25)';setTimeout(()=>{c.style.transform=''},1300)});
 async function loadFiles(){const n=$('fnote');n.textContent='Reading the SD…';let j;
  try{j=await (await fetch('/api/files')).json()}catch(e){n.textContent='No answer from the printer';return}
- FL=j.files||[];FQ=j.q?j.q.split(','):[];FB=!j.live;
+ FL=(j.files||[]).filter(x=>!(FGone[x.n]>Date.now()));if(Date.now()>FPend)FQ=j.q?j.q.split(','):[];FB=!j.live;
  $('fup').textContent=S&&S.dl?'Copying from the cloud inbox: '+dlInfo(0).n+' · '+dlInfo(0).t:S&&S.upr&&/^Failed/.test(S.upr)?'Last upload: '+S.upr:'';$('fup').style.display=$('fup').textContent?'block':'none';$('fup').style.color=S&&S.dl?'var(--tx)':'var(--hot)';
  n.textContent=j.live?FL.length+' file'+(FL.length==1?'':'s'):(j.busy?'Printer busy: showing what was sent':'Printer not answering: showing what was sent');renderFiles();loadCloud()}
 // Remote app: phone notifications through tom-push (Tom Kit). Hidden at home (plain http cannot receive push).
@@ -614,10 +616,10 @@ async function loadCloud(){const w=$('clw');if(!(S&&S.cfg&&S.cfg.ib)){w.style.di
   const t=document.createElement('div');t.className='t';t.textContent=e.name;d.appendChild(t);
   const m=document.createElement('small');m.className='mt';m.textContent=kb(e.size)+' · '+st+' · '+(e.pin?'📌 kept':'expires '+new Date(e.ts+7*864e5).toLocaleDateString());d.appendChild(m);
   const a=document.createElement('div');a.className='acts';
-  const bt=(x,fn,g)=>{const b=document.createElement('span');b.className='btn'+(g?' g':'');b.textContent=x;b.onclick=async()=>{try{await fn();loadCloud()}catch(er){toast(er.message)}};a.appendChild(b)};
-  if(e.st!=='queued'){bt('Send again',async()=>{await clCall('/api/cloud/resend','&n='+encodeURIComponent(e.n),1);toast('Queued: the printer will pull it when free')});bt('3D',()=>f3d({o:e.name}),1)}
-  bt(e.pin?'Unpin':'📌 Keep',async()=>{await clCall('/api/cloud/pin','&n='+encodeURIComponent(e.n)+'&v='+(e.pin?0:1),1)},1);
-  bt(e.st==='queued'?'Cancel':'🗑',async()=>{if(!confirm('Remove "'+e.name+'" from the cloud inbox?'+(e.st==='queued'?'\nIt has not reached the SD yet.':'')))return;await clCall('/api/cloud/delete','&n='+encodeURIComponent(e.n),1)},1);
+  const bt=(x,fn,g,now)=>{const b=document.createElement('span');b.className='btn'+(g?' g':'');b.textContent=x;b.onclick=async()=>{if(now&&now()===false)return;try{await fn();loadCloud()}catch(er){toast(er.message);loadCloud()}};a.appendChild(b)};/* now(): the change shows at once (standard 8) */
+  if(e.st!=='queued'){bt('Send again',()=>clCall('/api/cloud/resend','&n='+encodeURIComponent(e.n),1),0,()=>{m.textContent=kb(e.size)+' · Waiting for the printer';toast('Queued: the printer will pull it when free')});bt('3D',()=>f3d({o:e.name}),1)}
+  bt(e.pin?'Unpin':'📌 Keep',()=>clCall('/api/cloud/pin','&n='+encodeURIComponent(e.n)+'&v='+(e.pin?0:1),1),1,()=>{e.pin=!e.pin;a.querySelectorAll('.btn').forEach(x=>{if(/Keep|Unpin/.test(x.textContent))x.textContent=e.pin?'Unpin':'📌 Keep'});m.textContent=m.textContent.replace(/📌 kept|expires .*/,e.pin?'📌 kept':'expires '+new Date(e.ts+7*864e5).toLocaleDateString())});
+  bt(e.st==='queued'?'Cancel':'🗑',()=>clCall('/api/cloud/delete','&n='+encodeURIComponent(e.n),1),1,()=>{if(!confirm('Remove "'+e.name+'" from the cloud inbox?'+(e.st==='queued'?'\nIt has not reached the SD yet.':'')))return false;d.remove()});
   if(dl){const I=dlInfo(e.size),pb=document.createElement('div');pb.className='dlbar'+(I.f?' fast':'');pb.innerHTML='<i style="width:'+I.p+'%"></i>'+(I.f&&!localStorage.noegg?'<b style="left:'+I.p+'%">🛸</b>':'');d.appendChild(pb);
    const w=document.createElement('small');w.className='mt';w.style.cssText='display:block;clear:both';w.textContent=I.t;d.appendChild(w)}
   else if(e.st==='queued'){const w=document.createElement('small');w.className='mt';w.style.cssText='display:block;clear:both';w.textContent=S.mh&&S.mh<65000?'The printer is low on memory; it will retry in a moment':'The printer checks the cloud every 30 s and starts by itself';d.appendChild(w)}
@@ -632,15 +634,17 @@ $('cladd').onclick=()=>{const i=document.createElement('input');i.type='file';i.
   try{const r=await fetch(S.cfg.ib+'/api/files/local',{method:'POST',headers:{'X-Api-Key':IBK},body:fd});toast(r.ok?f.name+' is in the cloud inbox':'Could not send '+f.name);if(r.ok&&!localStorage.noegg&&Math.random()<1/7)beamUp($('cladd'))}catch(e){toast('Could not send '+f.name)}}
  loadCloud()};i.click()};
 $('clrf').onclick=loadCloud;setInterval(()=>{if(tab==='files'&&!document.hidden)loadCloud()},6000);
-async function fSaveQ(){await post('/api/queue',{q:FQ.join(',')});renderFiles()}
+async function fSaveQ(){FPend=Date.now()+60000;renderFiles();try{const r=await post('/api/queue',{q:FQ.join(',')});if(!r.ok)throw await r.text();FPend=Date.now()+8000}catch(e){FPend=0;toast('Queue not saved: '+String(e).slice(0,60));loadFiles()}}
 function fQ(n,on){FQ=FQ.filter(x=>x!==n);if(on)FQ.push(n);fSaveQ()}
 function fMove(n,d){const i=FQ.indexOf(n),j=i+d;if(i<0||j<0||j>=FQ.length)return;[FQ[i],FQ[j]]=[FQ[j],FQ[i]];fSaveQ()}
 async function fPrint(f){if(FB){toast('The printer is busy or not answering');return}
  if(!confirm('Start printing "'+(f.o||f.n)+'"?\nCheck filament and that the bed is clear.'))return;
- const r=await post('/api/files/print',{n:f.n});if(r.ok){toast('Starting…');FQ=FQ.filter(x=>x!==f.n);document.querySelector('[data-t=live]').click()}else toast(await r.text())}
+ toast('Starting…');FQ=FQ.filter(x=>x!==f.n);FPend=Date.now()+60000;document.querySelector('[data-t=live]').click();
+ try{const r=await post('/api/files/print',{n:f.n});if(!r.ok)throw await r.text()}catch(e){FPend=0;toast('Did not start: '+String(e).slice(0,80))}}
 async function fDel(f){if(FB){toast('The printer is busy or not answering');return}
  if(!confirm('Delete "'+(f.o||f.n)+'" from the SD?'))return;
- const r=await post('/api/files/delete',{n:f.n});toast(r.ok?'Deleted':await r.text());if(r.ok)loadFiles()}
+ FGone[f.n]=Date.now()+60000;FL=FL.filter(x=>x!==f);FQ=FQ.filter(x=>x!==f.n);renderFiles();toast('Deleted');
+ try{const r=await post('/api/files/delete',{n:f.n});if(!r.ok)throw await r.text()}catch(e){delete FGone[f.n];toast('Not deleted: '+String(e).slice(0,80));loadFiles()}}
 let eT=0,eN=0;$('fh2').onclick=()=>{const n=Date.now();eN=n-eT<900?eN+1:1;eT=n;if(eN<5)return;eN=0;try{if(localStorage.getItem('noegg'))return}catch(e){}
  document.querySelectorAll('#files canvas').forEach(cv=>{if(!cv._b)return;const b=cv._b;let l=0;const iv=setInterval(()=>{drawPv(cv,b,++l,cv._f);if(l>=15)clearInterval(iv)},200)})};
 $('frf').onclick=loadFiles;$('fnext').onclick=()=>{const f=FL.find(x=>x.n===FQ[0]);if(f)fPrint(f)};
@@ -714,7 +718,7 @@ let SP={a:'',s:[]},spRem=0;
 const dens={PLA:1.24,'PLA+':1.24,'Silk PLA':1.24,PETG:1.27,TPU:1.21,ABS:1.04,ASA:1.07};
 const gToM=(g,t)=>g/(dens[t]||1.24)/(Math.PI*0.0875*0.0875*100);
 async function loadSp(){try{const j=await (await fetch('/api/spools')).json();SP=j.data&&j.data.s?j.data:{a:'',s:[]};spRem=j.rem;const a=SP.s.find(x=>x.id===SP.a);if(a)a.rem=spRem;drawSp()}catch(e){}}
-async function saveSp(extra){const a=SP.s.find(x=>x.id===SP.a);await post('/api/spools',Object.assign({list:JSON.stringify(SP),name:a?a.n+' '+a.t:'',rem:a?a.rem:0},extra||{}));}
+async function saveSp(extra){const a=SP.s.find(x=>x.id===SP.a);try{const r=await post('/api/spools',Object.assign({list:JSON.stringify(SP),name:a?a.n+' '+a.t:'',rem:a?a.rem:0},extra||{}));if(!r.ok)throw await r.text()}catch(e){toast('Spool not saved: '+String(e).slice(0,80));return false}return true}
 function drawSp(){const L=$('slist');L.innerHTML='';if(!SP.s.length){L.innerHTML='<div style="color:var(--mu)">No spools yet. Add the one on the printer.</div>'}
  SP.s.forEach(x=>{const r=document.createElement('div');r.className='row';r.style.gridTemplateColumns='28px 1fr auto auto';const on=x.id===SP.a,pc=Math.max(0,Math.min(100,x.rem/x.w*100));
   r.innerHTML='<span class="grade" style="background:'+x.c+'"></span><div><div class="n"></div><div class="bar"><i style="width:'+pc+'%;background:'+x.c+'"></i></div></div><small class="num"></small><span style="display:flex;gap:6px"></span>';
