@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.11.0">
+<meta name="app-version" content="1.11.1">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -308,7 +308,9 @@ M27 S10 ; report SD progress every 10 s</pre>
  const R=window.REMOTE={key:k,age:null,offline:false};document.documentElement.classList.add('remote');
  if(!k)document.addEventListener('DOMContentLoaded',()=>{document.getElementById('nokey').style.display='block'});
  const of=window.fetch.bind(window);
- const U=q=>'https://firestore.googleapis.com/v1/projects/'+P+'/databases/(default)/documents/ender/'+k+'?key='+KEY+q;
+ const U=(q,sfx)=>'https://firestore.googleapis.com/v1/projects/'+P+'/databases/(default)/documents/ender/'+k+(sfx||'')+'?key='+KEY+q;
+ let fdoc=null,fgot=0;   // second document <key>f: SD files (s), previews (h), cloud inbox address|key (sp)
+ async function loadF(){if(fdoc&&Date.now()-fgot<8000)return fdoc;try{const r=await of(U('&mask.fieldPaths=s&mask.fieldPaths=h&mask.fieldPaths=sp','f'),{cache:'no-store'});if(r.ok){const f=(await r.json()).fields||{};fdoc={f:sv(f.s),pv:sv(f.h),ib:sv(f.sp)};fgot=Date.now();ls('el:f',JSON.stringify(fdoc))}}catch(e){}if(!fdoc){try{fdoc=JSON.parse(ls('el:f')||'null')}catch(e){}}return fdoc||{}}
  const sv=f=>f?(f.stringValue!=null?f.stringValue:f.integerValue!=null?+f.integerValue:null):null;
  let doc=null,got=0,wSent=0,inflight=null;
  const patch=(fields,extra)=>of(U(Object.keys(fields).map(f=>'&updateMask.fieldPaths='+f).join('')+'&mask.fieldPaths=t'+(extra||'')),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})});
@@ -316,9 +318,9 @@ M27 S10 ; report SD progress every 10 s</pre>
  async function load(force){
   if(!k)throw new Error('not linked');beat();
   if(!force&&doc&&Date.now()-got<2000)return doc;if(inflight)return inflight;
-  inflight=(async()=>{const r=await of(U(['s','t','tp','h','sp','r','f','pv','ib'].map(f=>'&mask.fieldPaths='+f).join('')),{cache:'no-store'});
+  inflight=(async()=>{const r=await of(U(['s','t','tp','h','sp','r'].map(f=>'&mask.fieldPaths='+f).join('')),{cache:'no-store'});
    if(r.status===404)throw new Error('waiting');if(!r.ok)throw new Error('http '+r.status);
-   const f=(await r.json()).fields||{};doc={s:sv(f.s),t:sv(f.t)||0,tp:sv(f.tp),h:sv(f.h),sp:sv(f.sp),r:sv(f.r),f:sv(f.f),pv:sv(f.pv),ib:sv(f.ib)};got=Date.now();R.offline=false;
+   const f=(await r.json()).fields||{};doc={s:sv(f.s),t:sv(f.t)||0,tp:sv(f.tp),h:sv(f.h),sp:sv(f.sp),r:sv(f.r)};got=Date.now();R.offline=false;
    ls(LD,JSON.stringify(doc));return doc})();
   try{return await inflight}finally{inflight=null}}
  const J=(o,st)=>new Response(typeof o==='string'?o:JSON.stringify(o),{status:st||200,headers:{'Content-Type':'application/json'}});
@@ -327,14 +329,14 @@ M27 S10 ; report SD progress every 10 s</pre>
   const m=(o&&o.method)||'GET',path=url.split('?')[0];
   if(m==='GET'){let d;try{d=await load()}catch(e){const c=ls(LD);if(!c)throw e;d=JSON.parse(c);R.offline=true}
    R.age=d.t?Math.max(0,Date.now()-d.t):null;
-   if(path==='/api/state'){const s=JSON.parse(d.s||'null');if(!s)throw new Error('empty');s.remote=1;s.age=R.age;s.cached=R.offline;if(R.age>150000||R.offline)s.seen=Math.max(s.seen,Math.round(R.age/1000));return J(s)}
+   if(path==='/api/state'){const s=JSON.parse(d.s||'null');if(!s)throw new Error('empty');const F=await loadF();if(F.ib){s.cfg=s.cfg||{};s.cfg.ib=F.ib.split('|')[0]}s.remote=1;s.age=R.age;s.cached=R.offline;if(R.age>150000||R.offline)s.seen=Math.max(s.seen,Math.round(R.age/1000));return J(s)}
    if(path==='/api/temps'){let t={every:20,h:[],b:[]};try{t=JSON.parse(d.tp||'')}catch(e){}const n=Math.max(1,Math.round((t.every||2)/2)),x=a=>a.flatMap(v=>Array(n).fill(v));return J({every:2,h:x(t.h||[]).slice(-600),b:x(t.b||[]).slice(-600)})}
    if(path==='/api/history')return J('['+(d.h||'')+']');
    if(path==='/api/spools')return J(d.sp||'{"rem":0,"data":{"a":"","s":[]}}');
    if(path==='/api/log')return J({seq:0,lines:[]});
-   if(path==='/api/files')return J(d.f||'{"live":false,"busy":false,"q":"","files":[]}');
-   if(path==='/api/ibkey')return T((d.ib||'').split('|')[1]||'');
-   if(path==='/api/preview'){let pv={};try{pv=JSON.parse(d.pv||'{}')}catch(e){}const g=pv[new URLSearchParams(url.split('?')[1]).get('n')];if(!g)return J({},404);
+   if(path==='/api/files'){fgot=0;const F=await loadF();return J(F.f||'{"live":false,"busy":false,"q":"","files":[]}')}
+   if(path==='/api/ibkey'){const F=await loadF();return T((F.ib||'').split('|')[1]||'')}
+   if(path==='/api/preview'){const F=await loadF();let pv={};try{pv=JSON.parse(F.pv||'{}')}catch(e){}const g=pv[new URLSearchParams(url.split('?')[1]).get('n')];if(!g)return J({},404);
     const bin=atob(g),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return new Response(u8,{status:200,headers:{'Content-Type':'application/octet-stream'}})}
    return J({},404)}
   const kind={'/api/cmd':'cmd','/api/preset':'preset','/api/notify-test':'notify','/api/job':'job','/api/files/print':'fprint','/api/files/delete':'fdel','/api/queue':'queue','/api/config':'cfg'}[path];
