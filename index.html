@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.15.3">
+<meta name="app-version" content="1.16.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -439,6 +439,7 @@ function paint(s,t){const c=$('art');if(!c||!PA.ok)return 0;const r=c.getBoundin
  if(hh){const pu=heat&&!calm?.75+.25*Math.sin(t/300):1,g=x.createRadialGradient(n[0],n[1],0,n[0],n[1],16);g.addColorStop(0,'rgba(255,150,70,'+(.75*hh*pu)+')');g.addColorStop(1,'rgba(255,120,50,0)');
   x.globalCompositeOperation='lighter';x.fillStyle=g;x.fillRect(n[0]-16,n[1]-16,32,32);x.globalCompositeOperation='source-over'}
  if(on&&PA.was===0&&!calm)PA.flick=t;PA.was=on?1:0;/* egg: lamp flickers on, docs/EASTER_EGGS.md */
+ if(s.ht===212&&hh&&!calm){x.globalCompositeOperation='lighter';for(let i=0;i<3;i++){const f=(t/1400+i/3)%1;x.fillStyle='rgba(230,236,245,'+(.35*(1-f))+')';x.beginPath();x.arc(n[0]+Math.sin(f*6+i)*3,n[1]-6-f*26,2+f*4,0,7);x.fill()}x.globalCompositeOperation='source-over'}/* egg: 212 = water boils (°F), docs/EASTER_EGGS.md */
  let lit=on?1:0;if(PA.flick){const f=(t-PA.flick)/900;if(f>1)PA.flick=0;else{lit=[0,1,0,0,1,.3,1,0,1][Math.floor(f*9)];}}
  if(PA.wink){const w=(t-PA.wink)/900;if(w>1)PA.wink=0;else lit=Math.cos(w*Math.PI*4)>0?1:.15}/* egg: docs/EASTER_EGGS.md */
  if(lit){x.globalCompositeOperation='lighter';x.save();x.translate(238,246);x.scale(1,.38);let g=x.createRadialGradient(0,0,2,0,0,44);g.addColorStop(0,'rgba(255,236,205,'+.32*lit+')');g.addColorStop(1,'rgba(255,236,205,0)');x.fillStyle=g;x.fillRect(-44,-44,88,88);x.restore();
