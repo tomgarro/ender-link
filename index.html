@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.11.1">
+<meta name="app-version" content="1.12.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -34,7 +34,7 @@ section{display:none;height:100%}section.act{display:block}
 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;height:100%}
 .col{display:flex;flex-direction:column;gap:16px;min-height:0}
 .hero{flex:1;display:flex;gap:18px;align-items:center;min-height:0}
-.ringw{position:relative;width:min(300px,42vh);aspect-ratio:1;flex:none}
+.ringw{position:relative;width:min(280px,34vh);aspect-ratio:1;flex:none}
 .ringw svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ringc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .big{font-size:clamp(40px,7vh,64px);font-weight:250;letter-spacing:-2px}
@@ -44,7 +44,7 @@ section{display:none;height:100%}section.act{display:block}
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kv div{background:var(--s2);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}
 .kv b{display:block;font-size:20px;font-weight:500}.kv span{font-size:12px;color:var(--mu)}
-.art{height:150px;flex:none}
+.hero{flex:none}.art{flex:1;min-height:230px;padding:6px}#art{width:100%;height:100%;display:block}
 .temps{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .t{display:flex;align-items:baseline;gap:6px}.t b{font-size:38px;font-weight:300;letter-spacing:-1px}.t span{color:var(--mu)}
 .bar{height:4px;border-radius:4px;background:var(--s2);margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;width:0;border-radius:4px;transition:width .6s}
@@ -79,7 +79,7 @@ pre{background:#060607;border:1px solid var(--ln);border-radius:12px;padding:12p
 @media (max-width:900px){
  header{flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left))}nav{order:9;margin:0;width:100%;justify-content:space-between}nav button{padding:9px 5px;font-size:12.5px}
  main{padding:12px}.grid{grid-template-columns:1fr;height:auto}section{height:auto}#live{height:auto}
- .hero{flex-direction:column}.ringw{width:min(260px,70vw)}.ins{grid-template-columns:1fr 1fr}.chartc{height:220px;flex:none}
+ .hero{flex-direction:column}.ringw{width:min(260px,70vw)}.ins{grid-template-columns:1fr 1fr}.art{flex:none;height:min(96vw,460px)}.chartc{height:220px;flex:none}
  #con{height:60vh}.scroll{height:auto}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -127,13 +127,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
     <div class="empty" id="empty">Nothing printing. Start one from the printer, or <a href="#" id="demoA" style="color:var(--tx)">watch a demo print</a>.</div>
    </div>
   </div>
-  <div class="card art"><svg id="art" viewBox="0 0 400 130" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
-   <rect x="60" y="8" width="8" height="112" rx="2" fill="#26262a"/><rect x="332" y="8" width="8" height="112" rx="2" fill="#26262a"/><rect x="60" y="6" width="280" height="6" rx="2" fill="#26262a"/>
-   <g id="gantry"><rect x="56" y="40" width="288" height="7" rx="2" fill="#3a3a40"/><g id="head"><rect x="180" y="30" width="40" height="26" rx="5" fill="#55555c"/><path d="M196 56h8l-4 8z" fill="#8b8b93"/><circle id="noz" cx="200" cy="66" r="4" fill="#f2a65a" opacity="0"/></g></g>
-   <rect id="bedr" x="110" y="112" width="180" height="6" rx="2" fill="#3a3a40"/>
-   <g id="part"><rect id="partr" x="178" y="112" width="44" height="0" rx="3" fill="#ececee" opacity=".85"/></g>
-   <rect x="40" y="118" width="320" height="6" rx="3" fill="#1d1d20"/>
-  </svg></div>
+  <div class="card art"><canvas id="art" role="img" aria-label="Printer"></canvas></div>
  </div>
  <div class="col">
   <div class="temps">
@@ -361,7 +355,7 @@ const $=id=>document.getElementById(id);let S=null,T={h:[],b:[]},seq=0,lastSt=''
 const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h?h+'h '+String(m).padStart(2,'0')+'m':m+'m '+String(s%60).padStart(2,'0')+'s'};
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
 const post=(u,d)=>fetch(u,{method:'POST',body:new URLSearchParams(d||{})});
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('act',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('act',s.id===tab));if(tab==='hist')loadHist();if(tab==='files')loadFiles();if(tab==='live')draw()});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(tab==='live')setTimeout(kick,30);document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('act',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('act',s.id===tab));if(tab==='hist')loadHist();if(tab==='files')loadFiles();if(tab==='live')draw()});
 const LBL={offline:'Offline',idle:'Idle',heating:'Heating',printing:'Printing',done:'Finished',failed:'Stopped'};
 function avg(k){const v=hist.filter(x=>x[k]>0&&x.r==='ok').map(x=>x[k]);return v.length?v.reduce((a,b)=>a+b)/v.length:0}
 function render(){
@@ -396,17 +390,59 @@ function render(){
  $('dev').innerHTML='';[['Firmware',s.v],['IP',s.ip],['Address','http://ender.local'],['Up',fmt(s.up)]].forEach(([k,v])=>{const d=document.createElement('div');d.textContent=k+': '+v;$('dev').appendChild(d)});
 }
 const cmp=(v,a)=>{const d=(v-a)/a*100;return Math.abs(d)<8?'as usual':(d>0?Math.round(d)+'% slower than usual':Math.round(-d)+'% faster than usual')};
-function art(s){const p=Math.max(0,s.pct)/100,h=s.st==='idle'||s.st==='offline'?0:p*60;
- $('partr').setAttribute('height',h);$('partr').setAttribute('y',112-h);
- $('gantry').setAttribute('transform','translate(0,'+(46-h)+')');
- const t=s.st==='printing'?Math.sin(Date.now()/700)*30:0;$('head').setAttribute('transform','translate('+t+',0)');
- $('noz').setAttribute('opacity',Math.min(1,s.h/220));$('noz').setAttribute('class',s.ht?'glow':'');
- $('bedr').setAttribute('fill',s.b>40?'rgb('+Math.min(127,58+s.b)+',90,'+(140+s.b)+')':'#3a3a40')}
+const SPR=/*SPR*/{"w":532,"h":752,"s":0.4,"o":[400,80],"frame":[0,0,527,746,3,2],"bed":[0,975,354,186,73,468],"gantry":[0,748,378,225,58,278],"head":[356,975,126,126,214,344],"lamp":[484,975,152,98,185,164]}/*SPR*/;
+/* Live printer: Nano Banana sprite layers (web/printer.webp, tools/build_sprites.py), animated in a canvas */
+const PA={img:new Image(),ok:0,u:0,v:0,z:70,zp:0,egg:0,wink:0,run:0,last:0,tb:null};
+const AX=[.683,-.311],AY=[.63,.349],KZ=.8,Z0=70,NZ=[278,468],BASE=[278,524],RP=17; /* sprite px per mm; nozzle and part base at rest */
+PA.img.onload=()=>{PA.ok=1;const L=SPR.bed,c=document.createElement('canvas');c.width=L[2];c.height=L[3];const x=c.getContext('2d');
+ x.drawImage(PA.img,L[0],L[1],L[2],L[3],0,0,L[2],L[3]);x.globalCompositeOperation='source-atop';x.fillStyle='#ff9a3c';x.fillRect(0,0,L[2],L[3]);PA.tb=c;kick()};
+PA.img.src='printer.webp?v='+(document.querySelector('meta[name=app-version]')||{}).content;
+function art(s){kick()}
+function kick(){if(!PA.run){PA.run=1;requestAnimationFrame(frame)}}
+function frame(t){PA.run=0;const s=S||{st:'offline',pct:0,h:0,b:0};const busy=paint(s,t);if(busy&&tab==='live'&&!document.hidden){PA.run=1;requestAnimationFrame(frame)}}
+document.addEventListener('visibilitychange',kick);
+function sp(x,n,dx,dy,a){const L=SPR[n];x.globalAlpha=a;x.drawImage(PA.img,L[0],L[1],L[2],L[3],L[4]+dx,L[5]+dy,L[2],L[3])}
+function tube(x,p,w,c){x.beginPath();x.moveTo(p[0],p[1]);x.bezierCurveTo(p[2],p[3],p[4],p[5],p[6],p[7]);x.lineCap='round';x.strokeStyle='#2c2c31';x.lineWidth=w+1.6;x.stroke();x.strokeStyle=c;x.lineWidth=w;x.stroke()}
+function paint(s,t){const c=$('art');if(!c||!PA.ok)return 0;const r=c.getBoundingClientRect();if(!r.width)return 0;
+ const dp=devicePixelRatio||1,W=Math.round(r.width*dp),H=Math.round(r.height*dp);if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+ const x=c.getContext('2d'),k=Math.min(W/SPR.w,H/SPR.h);x.setTransform(k,0,0,k,(W-SPR.w*k)/2,(H-SPR.h*k)/2);x.clearRect(-W,-H,W*3,H*3);
+ const dt=Math.min(.1,(t-(PA.last||t))/1000);PA.last=t;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const on=s.st!=='offline',pr=s.st==='printing'&&!s.paused,keep=on&&s.st!=='idle',p=Math.max(0,s.pct||0)/100;
+ const zp=keep?(s.layers>0?s.layer/s.layers:p)*40:0;PA.zp+=(zp-PA.zp)*Math.min(1,dt*3);
+ let tu=0,tv=0,tz=Z0;if(pr){tz=PA.zp;if(!calm){const q=t/1000%9;if(q<3.2){const a=q/3.2*Math.PI*4;tu=RP*.92*Math.cos(a);tv=RP*.92*Math.sin(a)}
+  else{const f=(q-3.2)/5.8,w=RP*.85,vv=-w+2*w*f,h2=Math.sqrt(Math.max(0,w*w-vv*vv)),tri=Math.abs((q*1.6)%2-1)*2-1;tu=h2*tri;tv=vv}}}
+ else if(s.st==='heating')tz=8;
+ if(!PA.last0&&S){PA.last0=1;PA.u=tu;PA.v=tv;PA.z=tz;PA.zp=zp}const e=1-Math.exp(-dt*(pr?14:4));PA.u+=(tu-PA.u)*e;PA.v+=(tv-PA.v)*e;PA.z+=(tz-PA.z)*(1-Math.exp(-dt*2.5));
+ const gz=(Z0-PA.z)*KZ,hx=AX[0]*PA.u,hy=AX[1]*PA.u+gz,bx=-AY[0]*PA.v,by=-AY[1]*PA.v,al=1;
+ sp(x,'frame',0,0,al);sp(x,'bed',bx,by,al);
+ const bh=Math.max(0,Math.min(1,(s.b-35)/70));if(bh&&PA.tb){const L=SPR.bed;x.globalAlpha=bh*.16;x.drawImage(PA.tb,L[4]+bx,L[5]+by)}
+ let eg=PA.egg?Math.max(0,(t-PA.egg)/2600):0;if(eg>1){PA.egg=0;eg=0}
+ if(PA.zp>.3&&eg<.45)part(x,BASE[0]+bx,BASE[1]+by-eg*120,PA.zp*KZ,al*(1-eg*2.2));
+ sp(x,'gantry',0,gz,al);
+ tube(x,[48,279,44,330,62,377+gz,88,377+gz],2.4,'#c4c4c9');
+ sp(x,'head',hx,hy,al);
+ tube(x,[154,356+gz,190,330+gz,276+hx,345+hy,276+hx,379+hy],3.2,'#bdbdc2');
+ sp(x,'lamp',0,0,al);x.globalAlpha=1;
+ const n=[NZ[0]+hx,NZ[1]+hy],hh=Math.max(0,Math.min(1,(s.h-40)/180)),heat=s.ht>0&&s.h<s.ht-3;
+ if(hh){const pu=heat&&!calm?.75+.25*Math.sin(t/300):1,g=x.createRadialGradient(n[0],n[1],0,n[0],n[1],16);g.addColorStop(0,'rgba(255,150,70,'+(.75*hh*pu)+')');g.addColorStop(1,'rgba(255,120,50,0)');
+  x.globalCompositeOperation='lighter';x.fillStyle=g;x.fillRect(n[0]-16,n[1]-16,32,32);x.globalCompositeOperation='source-over'}
+ let lit=on?1:0;if(PA.wink){const w=(t-PA.wink)/900;if(w>1)PA.wink=0;else lit=Math.cos(w*Math.PI*4)>0?1:.15}/* egg: docs/EASTER_EGGS.md */
+ if(lit){x.globalCompositeOperation='lighter';let g=x.createRadialGradient(230,224,4,230,226,46);g.addColorStop(0,'rgba(255,236,205,'+.3*lit+')');g.addColorStop(1,'rgba(255,236,205,0)');x.fillStyle=g;x.fillRect(180,176,100,100);
+  x.save();x.translate(242+bx,514+by);x.transform(AX[0],AX[1],AY[0],AY[1],0,0);g=x.createRadialGradient(0,0,0,0,0,95);g.addColorStop(0,'rgba(255,244,228,'+.1*lit+')');g.addColorStop(1,'rgba(255,236,205,0)');
+  x.fillStyle=g;x.beginPath();x.arc(0,0,95,0,7);x.fill();x.restore();x.globalCompositeOperation='source-over'}
+ if(eg)ufo(x,BASE[0]+bx,BASE[1]+by-150-eg*110,eg);
+ if(!on){x.globalAlpha=1;x.globalCompositeOperation='source-atop';x.fillStyle='rgba(20,20,23,.55)';x.fillRect(-60,-60,SPR.w+120,SPR.h+120);x.globalCompositeOperation='source-over'}
+ return pr||heat||PA.egg||PA.wink||Math.abs(tu-PA.u)+Math.abs(tv-PA.v)+Math.abs(tz-PA.z)+Math.abs(zp-PA.zp)>.05}
+function part(x,cx,cy,hp,a){if(a<=0)return;x.save();x.globalAlpha=a;const E=(y,f,st)=>{x.save();x.translate(cx,y);x.transform(AX[0],AX[1],AY[0],AY[1],0,0);x.beginPath();x.arc(0,0,RP,0,7);x.restore();x.fillStyle=f;x.fill();if(st){x.lineWidth=1;x.strokeStyle=st;x.stroke()}};
+ const ang=Math.atan2(AY[0],AX[0]),ex=RP*(AX[0]*Math.cos(ang)+AY[0]*Math.sin(ang)),ey=RP*(AX[1]*Math.cos(ang)+AY[1]*Math.sin(ang));
+ const g=x.createLinearGradient(cx-ex,0,cx+ex,0);g.addColorStop(0,'#c9c9ce');g.addColorStop(1,'#77777e');
+ E(cy,g,'#2c2c31');x.beginPath();x.moveTo(cx-ex,cy-ey);x.lineTo(cx+ex,cy+ey);x.lineTo(cx+ex,cy+ey-hp);x.lineTo(cx-ex,cy-ey-hp);x.fillStyle=g;x.fill();
+ x.strokeStyle='#2c2c31';x.lineWidth=1;x.beginPath();x.moveTo(cx-ex,cy-ey);x.lineTo(cx-ex,cy-ey-hp);x.moveTo(cx+ex,cy+ey);x.lineTo(cx+ex,cy+ey-hp);x.stroke();
+ E(cy-hp,'#dcdce0','#2c2c31');x.restore()}
+function ufo(x,cx,cy,e){x.save();x.globalAlpha=Math.min(1,(1-e)*3);x.globalCompositeOperation='lighter';x.fillStyle='rgba(220,235,255,.10)';x.beginPath();x.moveTo(cx-8,cy+4);x.lineTo(cx+8,cy+4);x.lineTo(cx+30,cy+150);x.lineTo(cx-30,cy+150);x.fill();
+ x.globalCompositeOperation='source-over';x.fillStyle='#8b8b93';x.beginPath();x.ellipse(cx,cy-3,9,7,0,Math.PI,0);x.fill();x.fillStyle='#ececee';x.beginPath();x.ellipse(cx,cy+2,22,6,0,0,7);x.fill();x.restore()}
 function celebrate(){/* easter egg: see docs/EASTER_EGGS.md */
- const g=$('part');if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const u=document.createElementNS('http://www.w3.org/2000/svg','g');u.innerHTML='<ellipse cx="200" cy="96" rx="16" ry="5" fill="#ececee"/><path d="M192 95a8 6 0 0 1 16 0" fill="#8b8b93"/>';
- u.style.transformBox='fill-box';u.style.animation='ufo 2.6s ease-in forwards';$('art').appendChild(u);g.style.opacity=0;
- setTimeout(()=>{u.remove();g.style.opacity=1},2700);toast('Print finished ✔');beep()}
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const n=performance.now();PA.wink=LS.get('noegg')==='1'?0:n;PA.egg=n+(PA.wink?900:0);kick();toast('Print finished ✔');beep()}
 $('brand').onclick=()=>{const n=($('brand')._n=($('brand')._n||0)+1);if(n===5){$('brand')._n=0;celebrate()}};
 function draw(){const c=$('chart'),r=c.parentNode.getBoundingClientRect(),dp=devicePixelRatio||1;if(!r.width)return;
  c.width=r.width*dp;c.height=r.height*dp;const x=c.getContext('2d');x.scale(dp,dp);const W=r.width,H=r.height;
@@ -684,7 +720,7 @@ function spLive(){if(!S)return;const f=S.fil,a=SP.s.find(x=>x.id===SP.a);if(a&&M
  const live=S.st==='printing'&&S.pct>0;const need=f.job>0?f.job*(live?(100-S.pct)/100:1):(live&&S.el?f.gph*S.el/3600*(100-S.pct)/S.pct:0);
  if(need>0)t+=need>f.rem?' · ⚠ short by '+Math.round(need-f.rem)+' g':' · enough ✓';$('splt').textContent=t}
 document.querySelector('[data-t=tools]').addEventListener('click',loadSp);
-addEventListener('resize',draw);setInterval(()=>{if(S&&S.st==='printing')art(S)},120);
+addEventListener('resize',()=>{draw();kick()});
 /* ---- v1.3: printer controls, features, countdown, kiosk, G-code cache ---- */
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 /* Sound: one AudioContext, unlocked by the first touch (browsers block sound that no tap started) */
