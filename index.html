@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.12.3">
+<meta name="app-version" content="1.13.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -135,7 +135,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
    <div class="card"><h3>Bed</h3><div class="t"><b class="num" id="tb">—</b><span class="num" id="tbt">/ —</span></div><div class="bar"><i id="tbb" style="background:var(--bed)"></i></div></div>
   </div>
   <div class="card" id="ctlc"><h3>Control</h3>
-   <div class="ctl"><span class="btn g" data-a="pause">Pause</span><span class="btn g" data-a="resume" id="resB">Resume</span><span class="btn g" data-a="cancel" style="color:var(--bad)">Cancel</span>
+   <div class="ctl"><span class="btn g" data-a="pause">Pause</span><span class="btn g" data-a="resume" id="resB">Resume</span><span class="btn g" data-a="cancel" style="color:var(--bad)">Cancel</span><span class="btn g" id="pwrB" style="display:none">⏻&nbsp;<b id="pwrL" style="font-weight:500">Turn on</b></span>
     <span style="flex:1"></span><span class="btn g sm" data-p="PLA" title="210 / 60 °C">PLA</span><span class="btn g sm" data-p="PETG" title="235 / 80 °C">PETG</span><span class="btn g sm" data-p="ABS" title="245 / 100 °C">ABS</span></div>
    <div class="slide"><label>Hotend</label><input type="range" id="sh" min="0" max="260" step="5" value="0" style="accent-color:var(--hot)"><b class="num" id="shv">off</b></div>
    <div class="slide"><label>Bed</label><input type="range" id="sb" min="0" max="110" step="5" value="0" style="accent-color:var(--bed)"><b class="num" id="sbv">off</b></div>
@@ -267,8 +267,8 @@ M27 S10 ; report SD progress every 10 s</pre>
  <div class="card"><h3>Features</h3>
   <div class="sw">Pause before the spool runs out (swap it, then Resume)<input type="checkbox" id="f_pause"></div>
   <div class="sw">Filament check on every layer<input type="checkbox" id="f_runout"></div>
-  <div class="sw">Smart switch off when bed and hotend are cool<span class="pend">needs switch URL</span><input type="checkbox" id="f_off"></div>
-  <label>Smart switch "off" URL (http, your plug's local API)</label><input id="s_offUrl" placeholder="http://192.168.1.50/off">
+  <div class="sw">Turn the printer off when bed and hotend are cool (Smart Life switch through the Cloud inbox)<input type="checkbox" id="f_off"></div>
+  <label>Other switch: "off" URL (http, optional)</label><input id="s_offUrl" placeholder="http://192.168.1.50/off">
   <div class="sw">Timelapse snapshot on every layer<span class="pend">needs ESP32-CAM</span><input type="checkbox" id="f_tl"></div>
   <label>ESP32-CAM snapshot URL</label><input id="s_camUrl" placeholder="http://192.168.1.60/capture">
   <div class="sw">Kiosk mode for this screen (hides the menu, dims at night)<input type="checkbox" id="f_kiosk"></div>
@@ -358,7 +358,7 @@ const post=(u,d)=>fetch(u,{method:'POST',body:new URLSearchParams(d||{})});
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(tab==='live')setTimeout(kick,30);document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('act',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('act',s.id===tab));if(tab==='hist')loadHist();if(tab==='files')loadFiles();if(tab==='live')draw()});
 const LBL={offline:'Offline',idle:'Idle',heating:'Heating',printing:'Printing',done:'Finished',failed:'Stopped'};
 function avg(k){const v=hist.filter(x=>x[k]>0&&x.r==='ok').map(x=>x[k]);return v.length?v.reduce((a,b)=>a+b)/v.length:0}
-function render(){if(S)art(S);
+function render(){if(S){art(S);pwrUI(S)}
  if(!S)return;titles();const s=S,live=s.st==='printing'||s.st==='heating';
  $('pname').textContent=s.name;const fresh=s.seen<15;
  $('dot').className='dot '+(s.st==='failed'?'bad':fresh?(s.st==='heating'?'warn':'on'):'');
@@ -392,7 +392,7 @@ function render(){if(S)art(S);
 const cmp=(v,a)=>{const d=(v-a)/a*100;return Math.abs(d)<8?'as usual':(d>0?Math.round(d)+'% slower than usual':Math.round(-d)+'% faster than usual')};
 const SPR=/*SPR*/{"w":532,"h":752,"s":0.4,"o":[400,80],"frame":[0,0,527,746,3,2],"bed":[0,975,354,186,73,468],"gantry":[0,748,378,225,58,278],"head":[356,975,126,126,214,344],"post":[529,0,81,250,63,407]}/*SPR*/;
 /* Live printer: Nano Banana sprite layers (web/printer.webp, tools/build_sprites.py), animated in a canvas */
-const PA={img:new Image(),ok:0,u:0,v:0,z:70,zp:0,egg:0,wink:0,run:0,last:0,tb:null};
+const PA={img:new Image(),ok:0,was:-1,flick:0,u:0,v:0,z:70,zp:0,egg:0,wink:0,run:0,last:0,tb:null};
 const AX=[.683,-.311],AY=[.63,.349],KZ=.8,Z0=70,NZ=[278,468],BASE=[278,524],RP=17; /* sprite px per mm; nozzle and part base at rest */
 PA.img.onload=()=>{PA.ok=1;const L=SPR.bed,c=document.createElement('canvas');c.width=L[2];c.height=L[3];const x=c.getContext('2d');
  x.drawImage(PA.img,L[0],L[1],L[2],L[3],0,0,L[2],L[3]);x.globalCompositeOperation='source-atop';x.fillStyle='#ff9a3c';x.fillRect(0,0,L[2],L[3]);PA.tb=c;kick()};
@@ -407,7 +407,7 @@ function paint(s,t){const c=$('art');if(!c||!PA.ok)return 0;const r=c.getBoundin
  const dp=devicePixelRatio||1,W=Math.round(r.width*dp),H=Math.round(r.height*dp);if(c.width!==W||c.height!==H){c.width=W;c.height=H}
  const x=c.getContext('2d'),k=Math.min(W/SPR.w,H/SPR.h);x.setTransform(k,0,0,k,(W-SPR.w*k)/2,(H-SPR.h*k)/2);x.clearRect(-W,-H,W*3,H*3);
  const dt=Math.min(.1,(t-(PA.last||t))/1000);PA.last=t;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
- const on=s.st!=='offline',pr=s.st==='printing'&&!s.paused,keep=on&&s.st!=='idle',p=Math.max(0,s.pct||0)/100;
+ const on=s.st!=='offline'&&!pOff(s),pr=on&&s.st==='printing'&&!s.paused,keep=on&&s.st!=='idle',p=Math.max(0,s.pct||0)/100;
  const zp=keep?(s.layers>0?s.layer/s.layers:p)*40:0;PA.zp+=(zp-PA.zp)*Math.min(1,dt*3);
  let tu=0,tv=0,tz=Z0;if(pr){tz=PA.zp;if(!calm){const q=t/1000%9;if(q<3.2){const a=q/3.2*Math.PI*4;tu=RP*.92*Math.cos(a);tv=RP*.92*Math.sin(a)}
   else{const f=(q-3.2)/5.8,w=RP*.85,vv=-w+2*w*f,h2=Math.sqrt(Math.max(0,w*w-vv*vv)),tri=Math.abs((q*1.6)%2-1)*2-1;tu=h2*tri;tv=vv}}}
@@ -427,13 +427,15 @@ function paint(s,t){const c=$('art');if(!c||!PA.ok)return 0;const r=c.getBoundin
  const n=[NZ[0]+hx,NZ[1]+hy],hh=Math.max(0,Math.min(1,(s.h-40)/180)),heat=s.ht>0&&s.h<s.ht-3;
  if(hh){const pu=heat&&!calm?.75+.25*Math.sin(t/300):1,g=x.createRadialGradient(n[0],n[1],0,n[0],n[1],16);g.addColorStop(0,'rgba(255,150,70,'+(.75*hh*pu)+')');g.addColorStop(1,'rgba(255,120,50,0)');
   x.globalCompositeOperation='lighter';x.fillStyle=g;x.fillRect(n[0]-16,n[1]-16,32,32);x.globalCompositeOperation='source-over'}
- let lit=on?1:0;if(PA.wink){const w=(t-PA.wink)/900;if(w>1)PA.wink=0;else lit=Math.cos(w*Math.PI*4)>0?1:.15}/* egg: docs/EASTER_EGGS.md */
+ if(on&&PA.was===0&&!calm)PA.flick=t;PA.was=on?1:0;/* egg: lamp flickers on, docs/EASTER_EGGS.md */
+ let lit=on?1:0;if(PA.flick){const f=(t-PA.flick)/900;if(f>1)PA.flick=0;else{lit=[0,1,0,0,1,.3,1,0,1][Math.floor(f*9)];}}
+ if(PA.wink){const w=(t-PA.wink)/900;if(w>1)PA.wink=0;else lit=Math.cos(w*Math.PI*4)>0?1:.15}/* egg: docs/EASTER_EGGS.md */
  if(lit){x.globalCompositeOperation='lighter';x.save();x.translate(238,246);x.scale(1,.38);let g=x.createRadialGradient(0,0,2,0,0,44);g.addColorStop(0,'rgba(255,236,205,'+.32*lit+')');g.addColorStop(1,'rgba(255,236,205,0)');x.fillStyle=g;x.fillRect(-44,-44,88,88);x.restore();
   x.save();x.translate(242+bx,514+by);x.transform(AX[0],AX[1],AY[0],AY[1],0,0);g=x.createRadialGradient(0,0,0,0,0,95);g.addColorStop(0,'rgba(255,244,228,'+.1*lit+')');g.addColorStop(1,'rgba(255,236,205,0)');
   x.fillStyle=g;x.beginPath();x.arc(0,0,95,0,7);x.fill();x.restore();x.globalCompositeOperation='source-over'}
  if(eg)ufo(x,BASE[0]+bx,BASE[1]+by-150-eg*110,eg);
  if(!on){x.globalAlpha=1;x.globalCompositeOperation='source-atop';x.fillStyle='rgba(20,20,23,.55)';x.fillRect(-60,-60,SPR.w+120,SPR.h+120);x.globalCompositeOperation='source-over'}
- return pr||heat||PA.egg||PA.wink||Math.abs(tu-PA.u)+Math.abs(tv-PA.v)+Math.abs(tz-PA.z)+Math.abs(zp-PA.zp)>.05}
+ return pr||heat||PA.egg||PA.wink||PA.flick||Math.abs(tu-PA.u)+Math.abs(tv-PA.v)+Math.abs(tz-PA.z)+Math.abs(zp-PA.zp)>.05}
 function part(x,cx,cy,hp,a){if(a<=0)return;x.save();x.globalAlpha=a;const E=(y,f,st)=>{x.save();x.translate(cx,y);x.transform(AX[0],AX[1],AY[0],AY[1],0,0);x.beginPath();x.arc(0,0,RP,0,7);x.restore();x.fillStyle=f;x.fill();if(st){x.lineWidth=1;x.strokeStyle=st;x.stroke()}};
  const ang=Math.atan2(AY[0],AX[0]),ex=RP*(AX[0]*Math.cos(ang)+AY[0]*Math.sin(ang)),ey=RP*(AX[1]*Math.cos(ang)+AY[1]*Math.sin(ang));
  const g=x.createLinearGradient(cx-ex,0,cx+ex,0);g.addColorStop(0,'#c9c9ce');g.addColorStop(1,'#77777e');
@@ -534,6 +536,18 @@ function gThumb(t,N){const hasL=t.includes(';LAYER');let go=!hasL,skip=false,x=0
   p[o*4]=g;p[o*4+1]=g;p[o*4+2]=g*1.02;p[o*4+3]=255}
  c.putImageData(im,0,0);const out=document.createElement('canvas');out.width=out.height=N;const q=out.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(cv,0,0,N,N);return out}
 let IBK=null;
+/* Smart Life switch (Tuya) through the cloud inbox Worker: works from the phone even when the printer and the ESP32 are off */
+let PW=0;const pOff=s=>!!(s&&s.remote&&(s.age>150000||s.cached));
+function pwrUI(s){const b=$('pwrB');if(!b)return;const off=pOff(s);
+ if(PW&&(PW.on===!off||Date.now()-PW.t>120000))PW=0;
+ if(!(s.cfg&&s.cfg.ib)||(!off&&(s.st==='printing'||s.st==='heating'||s.paused||s.dl||s.upr))){b.style.display='none';document.querySelectorAll('.ctl [data-a=pause],.ctl [data-a=resume],.ctl [data-a=cancel]').forEach(x=>x.style.display='');return}
+ b.style.display='';document.querySelectorAll('.ctl [data-a=pause],.ctl [data-a=resume],.ctl [data-a=cancel]').forEach(x=>x.style.display='none');$('pwrL').textContent=PW?(PW.on?'Turning on…':'Turning off…'):off?'Turn on printer':'Turn off printer';b.style.opacity=PW?.6:1}
+async function power(on){const ib=S&&S.cfg&&S.cfg.ib;if(!ib||PW)return;if(!on&&!confirm('Turn the printer off?'))return;
+ PW={on,t:Date.now()};pwrUI(S);
+ try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();const r=await fetch(ib+'/power?on='+(on?1:0)+'&k='+encodeURIComponent(IBK),{method:'POST'});const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw j.error||('HTTP '+r.status);toast(on?'Switch on · Ender Link checks in within a minute':'Printer switched off')}
+ catch(e){PW=0;pwrUI(S);toast(String(e).includes('tuya not set')?'Link the Smart Life switch first (see Settings)':'The switch did not answer: '+e)}}
+
 async function hdPv(cv,f){// the slicer's own picture, kept by the cloud inbox (Orca / Cura-plugin / Prusa embed one in the G-code)
  if(!f.o||!(S&&S.cfg&&S.cfg.ib))return false;try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();
   const r=await fetch(S.cfg.ib+'/thumb?n='+encodeURIComponent(f.o)+'&k='+encodeURIComponent(IBK));if(!r.ok)return false;
@@ -731,6 +745,7 @@ function beep(){if(LS.get('sound')==='0'||!AC)return;try{[0,.25].forEach(d=>{con
 const ctlRes=t=>toast(t);
 async function cmd(a,v){if(S&&!S.cfg.tx){ctlRes('Sending is off. Turn it on in Settings → Printer (pin 2 → GPIO7 wired).');return false}
  try{const r=await post('/api/cmd',{a,v:v===undefined?0:v});const t=await r.text();ctlRes(r.ok?'✓ Sent':t);return r.ok}catch(e){ctlRes('No answer from Ender Link');return false}}
+$('pwrB').onclick=()=>{if(S)power(pOff(S))};
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a==='cancel'&&!confirm('Cancel this print? Heaters turn off.'))return;cmd(a)});
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(S&&!S.cfg.tx)return ctlRes('Sending is off (Settings → Printer).');const r=await post('/api/preset',{p:b.dataset.p});ctlRes(r.ok?'✓ '+b.dataset.p+' heating':await r.text())});
 /* Sliders follow the printer's real targets unless you are touching them */
@@ -751,7 +766,7 @@ document.addEventListener('visibilitychange',kioskApply);kioskApply();setInterva
 /* Feature switches: firmware ones as bits, screen ones (sound, kiosk, countdown) stay on this device */
 $('saveF').onclick=async()=>{const bit=(id,b)=>$(id).checked?b:0;const feat=bit('f_pause',1)|bit('f_runout',2)|bit('f_off',4)|bit('f_tl',8)|(S&&S.cfg.feat&16);
  const okUrl=u=>!u||/^http:\/\//.test(u);if(!okUrl($('s_offUrl').value.trim())||!okUrl($('s_camUrl').value.trim()))return toast('URLs must start with http://');
- if(bit('f_off',4)&&!$('s_offUrl').value.trim())return toast('Add the switch URL first');
+ if(bit('f_off',4)&&!$('s_offUrl').value.trim()&&!(S&&S.cfg&&S.cfg.ib))return toast('Set the Cloud inbox first (it talks to the switch)');
  await post('/api/feat',{feat,offUrl:$('s_offUrl').value.trim(),camUrl:$('s_camUrl').value.trim()});
  LS.set('kiosk',$('f_kiosk').checked?'1':'0');LS.set('sound',$('f_sound').checked?'1':'0');LS.set('cd',Math.max(0,+$('f_cd').value||0));kioskApply();toast('Features saved')};
 /* Guided calibration for a stock Ender 3 (no levelling sensor) */
