@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.12.0">
+<meta name="app-version" content="1.12.1">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -390,7 +390,7 @@ function render(){
  $('dev').innerHTML='';[['Firmware',s.v],['IP',s.ip],['Address','http://ender.local'],['Up',fmt(s.up)]].forEach(([k,v])=>{const d=document.createElement('div');d.textContent=k+': '+v;$('dev').appendChild(d)});
 }
 const cmp=(v,a)=>{const d=(v-a)/a*100;return Math.abs(d)<8?'as usual':(d>0?Math.round(d)+'% slower than usual':Math.round(-d)+'% faster than usual')};
-const SPR=/*SPR*/{"w":532,"h":752,"s":0.4,"o":[400,80],"frame":[0,0,527,746,3,2],"bed":[0,975,354,186,73,468],"gantry":[0,748,378,225,58,278],"head":[356,975,126,126,214,344],"lamp":[484,975,152,98,185,164]}/*SPR*/;
+const SPR=/*SPR*/{"w":532,"h":752,"s":0.4,"o":[400,80],"frame":[0,0,527,746,3,2],"bed":[0,975,354,186,73,468],"gantry":[0,748,378,225,58,278],"head":[356,975,126,126,214,344],"lamp":[484,975,152,98,185,164],"post":[529,0,81,250,63,407]}/*SPR*/;
 /* Live printer: Nano Banana sprite layers (web/printer.webp, tools/build_sprites.py), animated in a canvas */
 const PA={img:new Image(),ok:0,u:0,v:0,z:70,zp:0,egg:0,wink:0,run:0,last:0,tb:null};
 const AX=[.683,-.311],AY=[.63,.349],KZ=.8,Z0=70,NZ=[278,468],BASE=[278,524],RP=17; /* sprite px per mm; nozzle and part base at rest */
@@ -416,6 +416,7 @@ function paint(s,t){const c=$('art');if(!c||!PA.ok)return 0;const r=c.getBoundin
  const gz=(Z0-PA.z)*KZ,hx=AX[0]*PA.u,hy=AX[1]*PA.u+gz,bx=-AY[0]*PA.v,by=-AY[1]*PA.v,al=1;
  sp(x,'frame',0,0,al);sp(x,'bed',bx,by,al);
  const bh=Math.max(0,Math.min(1,(s.b-35)/70));if(bh&&PA.tb){const L=SPR.bed;x.globalAlpha=bh*.16;x.drawImage(PA.tb,L[4]+bx,L[5]+by)}
+ sp(x,'post',0,0,al);
  let eg=PA.egg?Math.max(0,(t-PA.egg)/2600):0;if(eg>1){PA.egg=0;eg=0}
  if(PA.zp>.3&&eg<.45)part(x,BASE[0]+bx,BASE[1]+by-eg*120,PA.zp*KZ,al*(1-eg*2.2));
  sp(x,'gantry',0,gz,al);
