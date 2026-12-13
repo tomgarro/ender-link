@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.9.3">
+<meta name="app-version" content="1.10.1">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -101,6 +101,8 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="tom-update.js" defer></script>
+<script>window.TOM_PUSH={worker:'https://tom-push.tomas-garro-95.workers.dev',app:'ender'}</script>
+<script src="tom-push-client.js"></script>
 </head>
 <body>
 <div class="banner" id="banner">Can't reach Ender Link. Same Wi-Fi? Retrying…</div>
@@ -109,6 +111,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
  <div class="brand" id="brand"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="24" rx="22" ry="7" fill="#ececee"/><path d="M21 22a11 9 0 0 1 22 0" fill="#8b8b93"/><path d="M24 31l-6 25h28l-6-25z" fill="#ececee" opacity=".18"/><rect x="25" y="46" width="14" height="3" rx="1" fill="#ececee"/><rect x="23" y="50" width="18" height="3" rx="1" fill="#ececee"/><rect x="21" y="54" width="22" height="3" rx="1" fill="#ececee"/></svg><span id="pname">Ender Link</span></div>
  <span class="pill"><i class="dot" id="dot"></i><span id="conn">Connecting</span></span>
  <span class="pill num" id="wifi" title="Wi-Fi signal">Wi-Fi —</span>
+ <button class="pill" id="bell" style="display:none;cursor:pointer;border:0;font:inherit" title="Notifications on this phone">🔔 Notify me</button>
  <button id="kx" aria-label="Menu">☰</button><nav id="nav"><button data-t="live" class="act">Live</button><button data-t="v3d">3D</button><button data-t="hist">History</button><button data-t="files">Files</button><button data-t="tools">Tools</button><button data-t="console">Console</button><button data-t="set">Settings</button></nav>
 </header>
 <main>
@@ -522,6 +525,13 @@ async function loadFiles(){const n=$('fnote');n.textContent='Reading the SD…';
  FL=j.files||[];FQ=j.q?j.q.split(','):[];FB=!j.live;
  $('fup').textContent=S&&S.dl?'Copying from the cloud inbox: '+dlInfo(0).n+' · '+dlInfo(0).t:S&&S.upr&&/^Failed/.test(S.upr)?'Last upload: '+S.upr:'';$('fup').style.display=$('fup').textContent?'block':'none';$('fup').style.color=S&&S.dl?'var(--tx)':'var(--hot)';
  n.textContent=j.live?FL.length+' file'+(FL.length==1?'':'s'):(j.busy?'Printer busy: showing what was sent':'Printer not answering: showing what was sent');renderFiles();loadCloud()}
+// Remote app: phone notifications through tom-push (Tom Kit). Hidden at home (plain http cannot receive push).
+(function(){const b=$('bell');if(!window.REMOTE||!window.TomPush||location.protocol!=='https:')return;
+ const show=st=>{b.style.display='';b.textContent=st==='on'?'🔔 On':st==='denied'?'🔕 Blocked':'🔔 Notify me';b.style.opacity=st==='on'?.7:1};
+ const ref=()=>TomPush.state().then(show).catch(()=>{});addEventListener('load',ref);
+ b.onclick=async()=>{const st=await TomPush.state();try{if(st==='on'){await TomPush.disable();toast('Notifications off on this phone')}
+  else if(st==='install-first')toast('Add Ender Link to the home screen first');else if(st==='denied')toast('Notifications are blocked for this site in the browser settings');
+  else{await TomPush.enable('tom');toast('Done: this phone gets the printer’s notifications')}}catch(e){toast(e.message==='denied'?'Permission not given':'Could not turn them on')}ref()}})();
 // Upload progress from S.dl = "name|pct|bytes per second|fast"
 function dlInfo(size){if(!S||!S.dl)return null;const a=S.dl.split('|'),p=+a[1]||0,r=+a[2]||0,f=a[3]==='1';let t=(f?'⚡ Fast · ':'')+p+'%';
  if(r>0){t+=' · '+(r/1024).toFixed(r<10240?1:0)+' KB/s';if(size){const s=size*(100-p)/100/r;t+=' · '+(s<90?Math.max(1,Math.round(s))+' s':Math.round(s/60)+' min')+' left'}}return{n:a[0],p,f,t}}

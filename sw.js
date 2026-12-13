@@ -5,7 +5,7 @@
    - Generic Web Push: shows what tom-push sends, with the app's own icon and badge. */
 const APP = 'ender-link';                       // short app id, same as app.json "id"
 const CACHE = APP + '-kit-v1';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'app.json', 'tom-update.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'app.json', 'tom-update.js', 'tom-push-client.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const TIMEOUT = 3000;
 
 self.addEventListener('install', (e) => {
