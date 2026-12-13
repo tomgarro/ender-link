@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.10.2">
+<meta name="app-version" content="1.11.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -92,7 +92,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
 #night{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:8;transition:opacity 2s}body.night #night{opacity:.6}
 .ctl .btn.on{background:var(--hot);color:#000;border-color:var(--hot)}
 .stepbox{border:1px solid var(--ln);border-radius:14px;padding:14px;background:var(--s2);margin-top:10px}
-.remote nav button[data-t=console],.remote nav button[data-t=files]{display:none}.rm{display:none}.remote #set .card.rm{display:block}.remote #set .card:not(.rm){display:none}main{padding-bottom:env(safe-area-inset-bottom)}
+.remote nav button[data-t=console]{display:none}.rm{display:none}.remote #set .card.rm{display:block}.remote #set .card:not(.rm):not(.rmok){display:none}.remote .hm{display:none}main{padding-bottom:env(safe-area-inset-bottom)}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}.fh{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}.fh h3{margin:0 8px 0 0;font-size:15px}.fh .btn{margin:0 0 0 auto}
 .fc{display:grid;grid-template-columns:128px 1fr;gap:12px;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:10px;min-width:0}.fc canvas{width:128px;height:128px;background:#0d0d0f;border-radius:10px;border:1px solid var(--ln)}
 .fc .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small{color:var(--mu);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small.mt{white-space:normal}.fc .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.fc .btn{margin:0;min-height:44px;padding:0 12px}.fc.off .acts{opacity:.4}
@@ -174,7 +174,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
  <div class="fh"><h3 id="fh2">On the SD</h3><span class="pill" id="fnote">…</span><span class="btn g" id="frf">Refresh</span></div>
  <div class="card" id="fup" style="display:none;color:var(--hot);margin-bottom:10px"></div>
  <div class="fgrid" id="fl"></div>
- <div id="clw" style="display:none"><div class="fh" style="margin-top:22px"><h3>Cloud inbox</h3><span class="pill" id="clc">…</span><span class="btn g" id="clrf">Refresh</span></div>
+ <div id="clw" style="display:none"><div class="fh" style="margin-top:22px"><h3>Cloud inbox</h3><span class="pill" id="clc">…</span><span class="btn g" id="cladd">＋ Add G-code</span><span class="btn g" id="clrf">Refresh</span></div>
  <div class="fgrid" id="cll"></div><small style="color:var(--mu);display:block;margin-top:8px">Files you send from the slicer wait here and go to the SD when the printer is free. Copies stay 7 days (or until you delete them); pinned ones never expire.</small></div>
 </div></section>
 
@@ -242,8 +242,8 @@ M27 S10 ; report SD progress every 10 s</pre>
   <div class="sw">Notifications <b id="pnState" style="font-weight:600">…</b></div>
   <span class="btn" id="pnBtn">Turn on</span> <span class="btn g" id="pnTest">Send a test</span>
   <p style="color:var(--dim);margin:14px 0 0;font-size:13px">Printer settings, console, files and firmware are only at home: open http://ender.local on the same Wi-Fi.</p></div>
- <div class="card"><h3>Notifications</h3>
-  <label>ntfy topic</label><input id="s_topic">
+ <div class="card rmok"><h3>Notifications</h3>
+  <label class="hm">ntfy topic</label><input id="s_topic" class="hm">
   <div class="sw">Halfway and almost-done<input type="checkbox" id="s_nMile"></div>
   <div class="sw">Part ready / safe to power off<input type="checkbox" id="s_nCool"></div>
   <div class="sw">Watchdogs (temperature, stuck, lost contact)<input type="checkbox" id="s_nWatch"></div>
@@ -255,21 +255,21 @@ M27 S10 ; report SD progress every 10 s</pre>
   <label>Serial speed</label><select id="s_baud"><option>115200</option><option>250000</option></select>
   <div class="sw">Sending commands (pin 2 → GPIO7 wired)<input type="checkbox" id="s_tx"></div>
   <span class="btn" id="saveP">Save</span></div>
- <div class="card"><h3>Heating presets</h3>
+ <div class="card rmok"><h3>Heating presets</h3>
   <p style="color:var(--mu);margin:0 0 8px">Hotend / bed °C used by the PLA, PETG and ABS buttons (also from outside home).</p>
   <div class="ctl" style="align-items:center"><b style="width:52px">PLA</b><input id="pr0" type="number" inputmode="numeric" style="width:84px" placeholder="hotend"><input id="pr1" type="number" inputmode="numeric" style="width:84px" placeholder="bed"></div>
   <div class="ctl" style="align-items:center"><b style="width:52px">PETG</b><input id="pr2" type="number" inputmode="numeric" style="width:84px" placeholder="hotend"><input id="pr3" type="number" inputmode="numeric" style="width:84px" placeholder="bed"></div>
   <div class="ctl" style="align-items:center"><b style="width:52px">ABS</b><input id="pr4" type="number" inputmode="numeric" style="width:84px" placeholder="hotend"><input id="pr5" type="number" inputmode="numeric" style="width:84px" placeholder="bed"></div>
   <span class="btn" id="saveR">Save presets</span> <span class="res" id="prr" style="display:inline-block;margin-left:8px"></span></div>
- <div class="card"><h3>After a print</h3>
+ <div class="card rmok"><h3>After a print</h3>
   <p style="color:var(--mu);margin:0 0 8px">What the nozzle and bed do when a print ends fine. Staying hot puts the temperatures back and holds them, so the next print starts right away. Needs sending enabled.</p>
   <select id="s_keep"><option value="0">Cool down (the slicer decides)</option><option value="15">Stay hot 15 min</option><option value="30">Stay hot 30 min</option><option value="60">Stay hot 60 min</option></select>
   <div class="res" id="keepr"></div><span class="btn" id="saveK">Save</span></div>
- <div class="card"><h3>Cloud inbox</h3>
+ <div class="card rmok"><h3>Cloud inbox</h3>
   <p style="color:var(--mu);margin:0 0 8px">Send from the slicer to your Cloudflare inbox (takes seconds), and this printer pulls the file onto the SD by itself when idle. Needs sending enabled.</p>
-  <input id="s_ib" placeholder="https://ender-inbox.….workers.dev" style="width:100%;margin-bottom:6px"><input id="s_ik" type="password" placeholder="key (leave empty to keep the saved one)" style="width:100%">
+  <input id="s_ib" class="hm" placeholder="https://ender-inbox.….workers.dev" style="width:100%;margin-bottom:6px"><input id="s_ik" class="hm" type="password" placeholder="key (leave empty to keep the saved one)" style="width:100%">
   <div class="sw" style="margin-top:8px">Fast upload to the SD (binary, compressed: about 3× faster)<input type="checkbox" id="s_fast"></div>
-  <div class="res" id="ibr"></div><span class="btn" id="saveI">Save</span></div>
+  <div class="res" id="ibr"></div><span class="btn hm" id="saveI">Save</span></div>
  <div class="card"><h3>Features</h3>
   <div class="sw">Pause before the spool runs out (swap it, then Resume)<input type="checkbox" id="f_pause"></div>
   <div class="sw">Filament check on every layer<input type="checkbox" id="f_runout"></div>
@@ -316,9 +316,9 @@ M27 S10 ; report SD progress every 10 s</pre>
  async function load(force){
   if(!k)throw new Error('not linked');beat();
   if(!force&&doc&&Date.now()-got<2000)return doc;if(inflight)return inflight;
-  inflight=(async()=>{const r=await of(U(['s','t','tp','h','sp','r'].map(f=>'&mask.fieldPaths='+f).join('')),{cache:'no-store'});
+  inflight=(async()=>{const r=await of(U(['s','t','tp','h','sp','r','f','pv','ib'].map(f=>'&mask.fieldPaths='+f).join('')),{cache:'no-store'});
    if(r.status===404)throw new Error('waiting');if(!r.ok)throw new Error('http '+r.status);
-   const f=(await r.json()).fields||{};doc={s:sv(f.s),t:sv(f.t)||0,tp:sv(f.tp),h:sv(f.h),sp:sv(f.sp),r:sv(f.r)};got=Date.now();R.offline=false;
+   const f=(await r.json()).fields||{};doc={s:sv(f.s),t:sv(f.t)||0,tp:sv(f.tp),h:sv(f.h),sp:sv(f.sp),r:sv(f.r),f:sv(f.f),pv:sv(f.pv),ib:sv(f.ib)};got=Date.now();R.offline=false;
    ls(LD,JSON.stringify(doc));return doc})();
   try{return await inflight}finally{inflight=null}}
  const J=(o,st)=>new Response(typeof o==='string'?o:JSON.stringify(o),{status:st||200,headers:{'Content-Type':'application/json'}});
@@ -332,10 +332,14 @@ M27 S10 ; report SD progress every 10 s</pre>
    if(path==='/api/history')return J('['+(d.h||'')+']');
    if(path==='/api/spools')return J(d.sp||'{"rem":0,"data":{"a":"","s":[]}}');
    if(path==='/api/log')return J({seq:0,lines:[]});
+   if(path==='/api/files')return J(d.f||'{"live":false,"busy":false,"q":"","files":[]}');
+   if(path==='/api/ibkey')return T((d.ib||'').split('|')[1]||'');
+   if(path==='/api/preview'){let pv={};try{pv=JSON.parse(d.pv||'{}')}catch(e){}const g=pv[new URLSearchParams(url.split('?')[1]).get('n')];if(!g)return J({},404);
+    const bin=atob(g),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return new Response(u8,{status:200,headers:{'Content-Type':'application/octet-stream'}})}
    return J({},404)}
-  const kind={'/api/cmd':'cmd','/api/preset':'preset','/api/notify-test':'notify','/api/job':'job'}[path];
+  const kind={'/api/cmd':'cmd','/api/preset':'preset','/api/notify-test':'notify','/api/job':'job','/api/files/print':'fprint','/api/files/delete':'fdel','/api/queue':'queue','/api/config':'cfg'}[path];
   if(!kind)return new Response('Only on the home Wi-Fi',{status:403});
-  const b=new URLSearchParams(o&&o.body||''),a=kind==='preset'?b.get('p')||'':b.get('a')||'',v=kind==='job'?b.get('g')||'0':b.get('v')||'0';
+  const b=new URLSearchParams(o&&o.body||''),a=kind==='preset'?b.get('p')||'':kind==='fprint'||kind==='fdel'?b.get('n')||'':b.get('a')||'',v=kind==='job'?b.get('g')||'0':kind==='queue'?b.get('q')||'':kind==='cfg'?b.toString():b.get('v')||'0';
   const id=Math.random().toString(36).slice(2,10);
   const w=await patch({c:{stringValue:[id,Date.now(),kind,a,v].join('|')},w:{integerValue:String(Date.now())}});wSent=Date.now();
   if(!w.ok)return new Response('Could not reach the relay',{status:503});
@@ -492,12 +496,12 @@ function gThumb(t,N){const hasL=t.includes(';LAYER');let go=!hasL,skip=false,x=0
  c.putImageData(im,0,0);const out=document.createElement('canvas');out.width=out.height=N;const q=out.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(cv,0,0,N,N);return out}
 let IBK=null;
 async function hdPv(cv,f){// the slicer's own picture, kept by the cloud inbox (Orca / Cura-plugin / Prusa embed one in the G-code)
- if(window.REMOTE||!f.o||!(S&&S.cfg&&S.cfg.ib))return false;try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();
+ if(!f.o||!(S&&S.cfg&&S.cfg.ib))return false;try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();
   const r=await fetch(S.cfg.ib+'/thumb?n='+encodeURIComponent(f.o)+'&k='+encodeURIComponent(IBK));if(!r.ok)return false;
   const im=await createImageBitmap(await r.blob()),c=cv.getContext('2d'),q=Math.min(im.width,im.height);c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingQuality='high';
   c.drawImage(im,(im.width-q)/2,(im.height-q)/2,q,q,0,0,cv.width,cv.height);cv._hd=1;return true}catch(e){return false}}
 let IBK0;async function clayPv(cv,f){// own 3D render: cached in this browser, else built once from the cloud copy of the G-code
- if(window.REMOTE||!f.o)return false;const key='th2:'+f.o+'|'+f.s;let u=null;try{u=localStorage.getItem(key)}catch(e){}
+ if(!f.o)return false;const key='th2:'+f.o+'|'+f.s;let u=null;try{u=localStorage.getItem(key)}catch(e){}
  if(!u){if(!(S&&S.cfg&&S.cfg.ib)||f.s>12e6)return false;try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();
   const r=await fetch(S.cfg.ib+'/gcode?n='+encodeURIComponent(f.o)+'&k='+encodeURIComponent(IBK));if(!r.ok)return false;
   await new Promise(r=>setTimeout(r,30));const o=gThumb(await r.text(),256);if(!o)return false;u=o.toDataURL('image/png');
@@ -506,7 +510,7 @@ let IBK0;async function clayPv(cv,f){// own 3D render: cached in this browser, e
 function loadPv(cv,f){pvQ=pvQ.then(async()=>{if(await clayPv(cv,f))return;if(await hdPv(cv,f))return;if(!f.p){noPv(cv);return}try{const r=await fetch('/api/preview?n='+encodeURIComponent(f.n)+'&v='+f.s);if(!r.ok)throw 0;drawPv(cv,await r.arrayBuffer(),15,f)}catch(e){noPv(cv)}})}
 function fcard(f,inQ){const d=document.createElement('div');d.className='fc'+(FB?' off':'');
  const cv=document.createElement('canvas');cv.width=cv.height=256;d.appendChild(cv);loadPv(cv,f);
- if(!window.REMOTE&&f.o){cv.style.cursor='pointer';cv.title='Tap to give this file\'s G-code and get its 3D picture';cv.onclick=()=>{if(cv._hd===2)return;const i=document.createElement('input');i.type='file';i.accept='.gcode,.gco,.g,text/plain';i.onchange=()=>{const fl=i.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const o=gThumb(r.result,256);if(!o)return;try{localStorage.setItem('th2:'+f.o+'|'+f.s,o.toDataURL('image/png'))}catch(e){}const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.drawImage(o,0,0);cv._hd=2};r.readAsText(fl)};i.click()}}
+ if(f.o){cv.style.cursor='pointer';cv.title='Tap to give this file\'s G-code and get its 3D picture';cv.onclick=()=>{if(cv._hd===2)return;const i=document.createElement('input');i.type='file';i.accept='.gcode,.gco,.g,text/plain';i.onchange=()=>{const fl=i.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const o=gThumb(r.result,256);if(!o)return;try{localStorage.setItem('th2:'+f.o+'|'+f.s,o.toDataURL('image/png'))}catch(e){}const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.drawImage(o,0,0);cv._hd=2};r.readAsText(fl)};i.click()}}
  const b=document.createElement('div');b.style.minWidth='0';
  const t=document.createElement('div');t.className='t';t.textContent=f.o||f.n;b.appendChild(t);
  const m=[dur(f.t),f.f?(f.f/1000).toFixed(1)+' m filament':'',f.z?f.z+' mm tall':'',f.w?f.w+'×'+f.d+' mm':'',f.l?f.l+' layers':'',f.s?Math.round(f.s/1024)+' KB':''].filter(Boolean).join(' · ');
@@ -515,7 +519,7 @@ function fcard(f,inQ){const d=document.createElement('div');d.className='fc'+(FB
  const a=document.createElement('div');a.className='acts';
  const bt=(txt,fn,g)=>{const x=document.createElement('span');x.className='btn'+(g?' g':'');x.textContent=txt;x.onclick=fn;a.appendChild(x)};
  bt('Print',()=>fPrint(f));
- if(!window.REMOTE&&f.o)bt('3D',()=>f3d(f),1);
+ if(f.o)bt('3D',()=>f3d(f),1);
  if(inQ){const i=FQ.indexOf(f.n);if(i>0)bt('↑',()=>fMove(f.n,-1),1);bt('✕',()=>fQ(f.n,false),1)}
  else{bt('＋ Queue',()=>fQ(f.n,true),1);bt('🗑',()=>fDel(f),1)}
  b.appendChild(a);d.appendChild(b);return d}
@@ -546,7 +550,7 @@ function dlInfo(size){if(!S||!S.dl)return null;const a=S.dl.split('|'),p=+a[1]||
 // Cloud inbox group: what the slicer sent, with Keep / Send again / 3D / Delete
 async function clCall(path,q,post){if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();const u=S.cfg.ib+path+'?k='+encodeURIComponent(IBK)+(q||'');const r=await fetch(u,post?{method:'POST'}:undefined);if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Cloud inbox answered '+r.status);return r.json()}
 const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
-async function loadCloud(){const w=$('clw');if(window.REMOTE||!(S&&S.cfg&&S.cfg.ib)){w.style.display='none';return}
+async function loadCloud(){const w=$('clw');if(!(S&&S.cfg&&S.cfg.ib)){w.style.display='none';return}
  let j;try{j=await clCall('/api/cloud')}catch(e){w.style.display='block';$('clc').textContent='No answer from the cloud';return}
  w.style.display='block';const L=$('cll');L.innerHTML='';const it=j.items||[];$('clc').textContent=it.length+' file'+(it.length==1?'':'s');
  if(!it.length){L.innerHTML='<div class="card" style="color:var(--mu)">Nothing in the cloud inbox.</div>'}
@@ -566,6 +570,14 @@ async function loadCloud(){const w=$('clw');if(window.REMOTE||!(S&&S.cfg&&S.cfg.
   else if(e.st==='queued'){const w=document.createElement('small');w.className='mt';w.style.cssText='display:block;clear:both';w.textContent=S.mh&&S.mh<65000?'The printer is low on memory; it will retry in a moment':'The printer checks the cloud every 30 s and starts by itself';d.appendChild(w)}
   d.appendChild(a);L.appendChild(d)})}
 {let n=0,t=0;$('clw').querySelector('h3').onclick=()=>{const m=Date.now();n=m-t<1200?n+1:1;t=m;if(n<5||localStorage.noegg)return;n=0;const u=document.createElement('div');u.textContent='🛸';u.style.cssText='position:fixed;left:-60px;top:40%;font-size:44px;z-index:99;transition:left 2.4s linear,top 2.4s ease-in-out;pointer-events:none';document.body.appendChild(u);requestAnimationFrame(()=>requestAnimationFrame(()=>{u.style.left='110%';u.style.top='20%'}));setTimeout(()=>u.remove(),2600)}}
+// Every so often a file sent from the phone gets beamed up by a tiny UFO
+function beamUp(el){const b=el.getBoundingClientRect(),u=document.createElement('div');u.textContent='🛸';u.style.cssText='position:fixed;z-index:99;pointer-events:none;font-size:22px;left:'+(b.left+b.width/2-11)+'px;top:'+(b.top-6)+'px;transition:transform 1.4s ease-in,opacity 1.4s';document.body.appendChild(u);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{u.style.transform='translateY(-160px) scale(.6)';u.style.opacity=0}));setTimeout(()=>u.remove(),1500)}
+$('cladd').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.gcode,.gco,.g';i.multiple=true;i.onchange=async()=>{
+ try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text()}catch(e){}
+ for(const f of i.files){toast('Sending '+f.name+'…');const fd=new FormData();fd.append('file',f,f.name);fd.append('print','false');
+  try{const r=await fetch(S.cfg.ib+'/api/files/local',{method:'POST',headers:{'X-Api-Key':IBK},body:fd});toast(r.ok?f.name+' is in the cloud inbox':'Could not send '+f.name);if(r.ok&&!localStorage.noegg&&Math.random()<1/7)beamUp($('cladd'))}catch(e){toast('Could not send '+f.name)}}
+ loadCloud()};i.click()};
 $('clrf').onclick=loadCloud;setInterval(()=>{if(tab==='files'&&!document.hidden)loadCloud()},6000);
 async function fSaveQ(){await post('/api/queue',{q:FQ.join(',')});renderFiles()}
 function fQ(n,on){FQ=FQ.filter(x=>x!==n);if(on)FQ.push(n);fSaveQ()}
