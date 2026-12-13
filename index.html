@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.15.2">
+<meta name="app-version" content="1.15.3">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -553,9 +553,14 @@ let IBK=null;
 let PW=0;const pOff=s=>!!(s&&s.remote&&(s.age>150000||s.cached));
 function pwrUI(s){const b=$('pwrB');if(!b)return;const off=pOff(s);
  if(PW&&(PW.on===!off||Date.now()-PW.t>120000))PW=0;
- if(!(s.cfg&&s.cfg.ib)||(!off&&(s.st==='printing'||s.st==='heating'||s.paused||s.dl||s.upr))){b.style.display='none';document.querySelectorAll('.ctl [data-a=pause],.ctl [data-a=resume],.ctl [data-a=cancel]').forEach(x=>x.style.display='');return}
- b.style.display='';document.querySelectorAll('.ctl [data-a=pause],.ctl [data-a=resume],.ctl [data-a=cancel]').forEach(x=>x.style.display='none');$('pwrL').textContent=PW?(PW.on?'Turning on…':'Turning off…'):off?'Turn on printer':'Turn off printer';b.style.opacity=PW?.6:1}
-async function power(on){const ib=S&&S.cfg&&S.cfg.ib;if(!ib||PW)return;if(!on&&!confirm('Turn the printer off?'))return;
+ const busy=!off&&(s.st==='printing'||s.st==='heating'||s.paused);/* v1.15.3: always there; while printing it sits next to Pause/Cancel and asks twice */
+ document.querySelectorAll('.ctl [data-a=pause],.ctl [data-a=resume],.ctl [data-a=cancel]').forEach(x=>x.style.display=busy?'':'none');
+ if(!(s.cfg&&s.cfg.ib)){b.style.display='none';return}
+ b.style.display='';b.style.color=busy?'var(--bad)':'';$('pwrL').textContent=PW?(PW.on?'Turning on…':'Turning off…'):off?'Turn on printer':busy?'Power off':'Turn off printer';b.style.opacity=PW?.6:1}
+async function power(on){const ib=S&&S.cfg&&S.cfg.ib;if(!ib||PW)return;if(!on){const s=S||{},busy=s.st==='printing'||s.st==='heating'||s.paused,hot=s.h>50;
+  if(busy&&!confirm('⚠ The printer is PRINTING'+(s.file?' "'+s.file+'"':'')+'.\nCutting the power ruins the print and stops the hotend fan while the nozzle is hot.\n\nTurn it off anyway?'))return;
+  if(busy&&!confirm('Sure? The print will be lost.'))return;
+  if(!busy&&!confirm(hot?'The hotend is at '+Math.round(s.h)+' °C and its fan will stop too (risk of clogs).\nTurn the printer off anyway?':'Turn the printer off?'))return}
  PW={on,t:Date.now()};pwrUI(S);
  try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();const r=await fetch(ib+'/power?on='+(on?1:0)+'&k='+encodeURIComponent(IBK),{method:'POST'});const j=await r.json().catch(()=>({}));
   if(!r.ok)throw j.error||('HTTP '+r.status);toast(on?'Switch on · Ender Link checks in within a minute':'Printer switched off')}
