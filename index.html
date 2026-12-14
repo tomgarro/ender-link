@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.18.4">
+<meta name="app-version" content="1.18.5">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -137,7 +137,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
    <div class="card"><h3>Bed</h3><div class="t"><b class="num" id="tb">—</b><span class="num" id="tbt">/ —</span></div><div class="bar"><i id="tbb" style="background:var(--bed)"></i></div></div>
   </div>
   <div class="card" id="ctlc"><h3>Control</h3>
-   <div class="ctl"><span class="btn g" data-a="pause">Pause</span><span class="btn g" data-a="resume" id="resB">Resume</span><span class="btn g" data-a="cancel" style="color:var(--bad)">Cancel</span><span class="btn g" id="pwrB" style="display:none">⏻&nbsp;<b id="pwrL" style="font-weight:500">Turn on</b></span>
+   <div class="ctl"><span class="btn g" data-a="pause">Pause</span><span class="btn g" data-a="resume" id="resB">Resume</span><span class="btn g" data-a="cancel" style="color:var(--bad)">Cancel</span><span class="btn g" id="pwrB" style="display:none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-2px"><path d="M12 3v8M6.6 6.6a8 8 0 1 0 10.8 0"/></svg>&nbsp;<b id="pwrL" style="font-weight:500">Turn on</b></span>
     <span style="flex:1"></span><span class="btn g sm" data-p="PLA" title="210 / 60 °C">PLA</span><span class="btn g sm" data-p="PETG" title="235 / 80 °C">PETG</span><span class="btn g sm" data-p="ABS" title="245 / 100 °C">ABS</span></div>
    <div class="slide"><label>Hotend</label><input type="range" id="sh" min="0" max="260" step="5" value="0" style="accent-color:var(--hot)"><b class="num" id="shv">off</b></div>
    <div class="slide"><label>Bed</label><input type="range" id="sb" min="0" max="110" step="5" value="0" style="accent-color:var(--bed)"><b class="num" id="sbv">off</b></div>
@@ -568,7 +568,7 @@ async function power(on){const ib=S&&S.cfg&&S.cfg.ib;if(!ib||PW)return;if(!on){c
   if(busy&&!confirm('Sure? The print will be lost.'))return;
   if(!busy&&!confirm(hot?'The hotend is at '+Math.round(s.h)+' °C and its fan will stop too (risk of clogs).\nTurn the printer off anyway?':'Turn the printer off?'))return}
  PW={on,t:Date.now()};pwrUI(S);
- try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();const r=await fetch(ib+'/power?on='+(on?1:0)+'&k='+encodeURIComponent(IBK),{method:'POST'});const j=await r.json().catch(()=>({}));
+ try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();/* at home the ESP32 asks for us: the tablet's old Android cannot POST to the cloud */const r=await fetch(window.REMOTE?ib+'/power?on='+(on?1:0)+'&k='+encodeURIComponent(IBK):'/api/power?on='+(on?1:0),{method:'POST'});const j=await r.json().catch(()=>({}));
   if(!r.ok)throw j.error||('HTTP '+r.status);toast(on?'Switch on · Ender Link checks in within a minute':'Printer switched off')}
  catch(e){PW=0;pwrUI(S);toast(String(e).includes('tuya not set')?'Link the Smart Life switch first (see Settings)':'The switch did not answer: '+e)}}
 
