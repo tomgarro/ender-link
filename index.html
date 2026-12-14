@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.18.3">
+<meta name="app-version" content="1.18.4">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -348,7 +348,7 @@ M27 S10 ; report SD progress every 10 s</pre>
    if(path==='/api/preview'){const F=await loadF();let pv={};try{pv=JSON.parse(F.pv||'{}')}catch(e){}const g=pv[new URLSearchParams(url.split('?')[1]).get('n')];if(!g)return J({},404);
     const bin=atob(g),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return new Response(u8,{status:200,headers:{'Content-Type':'application/octet-stream'}})}
    return J({},404)}
-  const kind={'/api/cmd':'cmd','/api/preset':'preset','/api/notify-test':'notify','/api/job':'job','/api/files/print':'fprint','/api/files/delete':'fdel','/api/queue':'queue','/api/config':'cfg','/api/spools':'spool','/api/history/rename':'hren'}[path];
+  const kind={'/api/cmd':'cmd','/api/preset':'preset','/api/notify-test':'notify','/api/job':'job','/api/files/print':'fprint','/api/files/delete':'fdel','/api/files/refresh':'ls','/api/queue':'queue','/api/config':'cfg','/api/spools':'spool','/api/history/rename':'hren'}[path];
   if(!kind)return new Response('Only on the home Wi-Fi',{status:403});
   const b=new URLSearchParams(o&&o.body||''),a=kind==='hren'?b.get('i')||'0':kind==='preset'?b.get('p')||'':kind==='fprint'||kind==='fdel'?b.get('n')||'':b.get('a')||'',v=kind==='job'?b.get('g')||'0':kind==='queue'?b.get('q')||'':kind==='cfg'||kind==='spool'?b.toString():kind==='hren'?encodeURIComponent(b.get('n')||''):b.get('v')||'0';
   const id=Math.random().toString(36).slice(2,10);
@@ -608,9 +608,11 @@ function renderFiles(){const L=$('fl'),Q=$('fq');L.innerHTML='';Q.innerHTML='';
 document.addEventListener('dblclick',e=>{const c=e.target.closest&&e.target.closest('.fc canvas');if(!c||localStorage.noegg||!c._f)return;c.style.transition='transform 1.2s cubic-bezier(.3,1.6,.5,1)';c.style.transform='rotate(360deg) scale(1.25)';setTimeout(()=>{c.style.transform=''},1300)});
 async function loadFiles(){const n=$('fnote');n.textContent='Reading the SD…';let j;
  try{j=await (await fetch('/api/files')).json()}catch(e){n.textContent='No answer from the printer';return}
- FL=(j.files||[]).filter(x=>!(FGone[x.n]>Date.now()));if(Date.now()>FPend)FQ=j.q?j.q.split(','):[];FB=!j.live;
+ if(j.live)for(const n in FGone)if(!(FGone[n]>Date.now()))delete FGone[n];FL=(j.files||[]).filter(x=>!FGone[x.n]);if(Date.now()>FPend)FQ=j.q?j.q.split(','):[];FB=!!j.busy;
  $('fup').textContent=S&&S.dl?'Copying from the cloud inbox: '+dlInfo(0).n+' · '+dlInfo(0).t:S&&S.upr&&/^Failed/.test(S.upr)?'Last upload: '+S.upr:'';$('fup').style.display=$('fup').textContent?'block':'none';$('fup').style.color=S&&S.dl?'var(--tx)':'var(--hot)';
- n.textContent=j.live?FL.length+' file'+(FL.length==1?'':'s'):(j.busy?'Printer busy: showing what was sent':'Printer not answering: showing what was sent');renderFiles();loadCloud()}
+ n.textContent=j.live?FL.length+' file'+(FL.length==1?'':'s'):(j.busy?'Printer busy: showing what was sent':S&&(S.cached||S.age>150000)?'Printer off or out of reach: showing the last list':'SD list not read yet: showing what was sent');renderFiles();loadCloud();
+ if(window.REMOTE&&!j.live&&!j.busy&&Date.now()-FAsk>60000){FAsk=Date.now();post('/api/files/refresh').then(r=>{if(r.status===200)setTimeout(()=>{if(tab==='files')loadFiles()},6000)}).catch(()=>{})}}
+let FAsk=0;
 // Remote app: phone notifications through tom-push (Tom Kit). Hidden at home (plain http cannot receive push).
 (function(){const b=$('bell');if(!window.REMOTE||!window.TomPush||location.protocol!=='https:'){const c=$('pnState');if(c)c.textContent=window.REMOTE?'not available in this browser':'';return}
  let cur='off';const L={on:'On',off:'Off',denied:'Blocked in the browser','install-first':'Add to home screen first',unsupported:'Not available in this browser'};
@@ -663,10 +665,10 @@ async function fPrint(f){if(FB){toast('The printer is busy or not answering');re
  if(!confirm('Start printing "'+(f.o||f.n)+'"?\nCheck filament and that the bed is clear.'))return;
  toast('Starting…');FQ=FQ.filter(x=>x!==f.n);FPend=Date.now()+60000;document.querySelector('[data-t=live]').click();
  try{const r=await post('/api/files/print',{n:f.n});if(!r.ok)throw await r.text()}catch(e){FPend=0;toast('Did not start: '+String(e).slice(0,80))}}
-async function fDel(f){if(FB){toast('The printer is busy or not answering');return}
+async function fDel(f){if(FB){toast('The printer is busy');return}
  if(!confirm('Delete "'+(f.o||f.n)+'" from the SD?'))return;
  FGone[f.n]=Date.now()+60000;FL=FL.filter(x=>x!==f);FQ=FQ.filter(x=>x!==f.n);renderFiles();toast('Deleted');
- try{const r=await post('/api/files/delete',{n:f.n});if(!r.ok)throw await r.text()}catch(e){delete FGone[f.n];toast('Not deleted: '+String(e).slice(0,80));loadFiles()}}
+ try{const r=await post('/api/files/delete',{n:f.n});if(r.status===202)throw 'the printer did not answer';if(!r.ok)throw await r.text()}catch(e){delete FGone[f.n];toast('Not deleted: '+String(e).slice(0,80));loadFiles()}}
 let eT=0,eN=0;$('fh2').onclick=()=>{const n=Date.now();eN=n-eT<900?eN+1:1;eT=n;if(eN<5)return;eN=0;try{if(localStorage.getItem('noegg'))return}catch(e){}
  document.querySelectorAll('#files canvas').forEach(cv=>{if(!cv._b)return;const b=cv._b;let l=0;const iv=setInterval(()=>{drawPv(cv,b,++l,cv._f);if(l>=15)clearInterval(iv)},200)})};
 $('frf').onclick=loadFiles;$('fnext').onclick=()=>{const f=FL.find(x=>x.n===FQ[0]);if(f)fPrint(f)};
