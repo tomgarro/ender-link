@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.17.0">
+<meta name="app-version" content="1.18.1">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -257,6 +257,10 @@ M27 S10 ; report SD progress every 10 s</pre>
   <div class="ctl" style="align-items:center"><b style="width:52px">PETG</b><input id="pr2" type="number" inputmode="numeric" style="width:84px" placeholder="hotend"><input id="pr3" type="number" inputmode="numeric" style="width:84px" placeholder="bed"></div>
   <div class="ctl" style="align-items:center"><b style="width:52px">ABS</b><input id="pr4" type="number" inputmode="numeric" style="width:84px" placeholder="hotend"><input id="pr5" type="number" inputmode="numeric" style="width:84px" placeholder="bed"></div>
   <span class="btn" id="saveR">Save presets</span> <span class="res" id="prr" style="display:inline-block;margin-left:8px"></span></div>
+ <div class="card rmok" id="ghc"><h3>Google Home</h3>
+  <p style="color:var(--mu);margin:0 0 8px">What "[test] Ender Link" shows in Google Home. Rename, add the words you say (comma separated) or hide a device. Then tell Google "sincronizá mis dispositivos". A name you change inside the Google Home app wins over this one.</p>
+  <div id="ghList" style="color:var(--mu)">Needs the Cloud inbox.</div>
+  <span class="btn" id="ghSave">Save</span> <span class="res" id="ghr" style="display:inline-block;margin-left:8px"></span></div>
  <div class="card rmok"><h3>After a print</h3>
   <p style="color:var(--mu);margin:0 0 8px">What the nozzle and bed do when a print ends fine. Staying hot puts the temperatures back and holds them, so the next print starts right away. Needs sending enabled.</p>
   <select id="s_keep"><option value="0">Cool down (the slicer decides)</option><option value="15">Stay hot 15 min</option><option value="30">Stay hot 30 min</option><option value="60">Stay hot 60 min</option></select>
@@ -276,7 +280,6 @@ M27 S10 ; report SD progress every 10 s</pre>
   <div class="sw">Kiosk mode for this screen (hides the menu, dims at night)<input type="checkbox" id="f_kiosk"></div>
   <div class="sw">Sound alert on finish, pause and countdown<input type="checkbox" id="f_sound"></div>
   <label>Countdown alert: beep when this many minutes are left (0 = off)</label><input id="f_cd" type="number" min="0" max="240" value="0" inputmode="numeric">
-  <div class="sw">Voice commands (Google Home)<span class="pend">pending API</span><input type="checkbox" id="f_gh" disabled></div>
   <span class="btn" id="saveF">Save features</span>
   <div style="color:var(--mu);font-size:12px;margin-top:8px">Features marked "pending" stay off until their hardware or API is ready.</div></div>
  <div class="card"><h3>Remote access</h3>
@@ -863,6 +866,14 @@ $('rmtQrB').onclick=()=>{const l=rLink(),q=$('rmtQr');if(!S.rmt||!S.rmt.on)retur
  const g=qrcode(0,'M');g.addData(l);g.make();q.innerHTML=g.createSvgTag({cellSize:4,margin:2,scalable:true});q.style.display='block'};
 $('rmtSend').onclick=async()=>{const r=await post('/api/remote-link');toast(r.ok?'Link sent to your ntfy devices':await r.text())};
 $('rmtCopy').onclick=()=>{const l=rLink();if(!l)return;const t=document.createElement('textarea');t.value=l;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();toast(ok?'Link copied':'Copy failed: use the QR')};
+
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"})[c]);let GHD=null;const ghRole={printer:'Power (Smart Life switch)',preheat:'Heats with the underlined preset',hotend:'Hotend temperature',bed:'Bed temperature'};
+async function ghLoad(){if(!(S&&S.cfg&&S.cfg.ib)){if(!S)setTimeout(ghLoad,800);return}try{const j=await clCall('/gh-devices');GHD=j.devices;ghDraw(j.linked)}catch(e){$('ghList').textContent=e.message}}
+function ghDraw(linked){$('ghList').innerHTML=(linked?'':'<div style="margin-bottom:8px">Not linked to Google Home yet.</div>')+GHD.map((d,i)=>'<div style="border-top:1px solid var(--ln,#26262b);padding:8px 0"><div class="sw" style="margin:0"><b style="color:var(--fg,#e8e8ea)">'+esc(d.name)+'</b> <small>'+ghRole[d.id]+'</small><input type="checkbox" data-gi="'+i+'" '+(d.on?'checked':'')+'></div><input data-gn="'+i+'" value="'+esc(d.name)+'" placeholder="'+esc(d.defName)+'" style="margin:4px 0"><input data-gk="'+i+'" value="'+esc(d.nick.join(', '))+'" placeholder="other words"></div>').join('')}
+$('ghSave').onclick=async()=>{if(!GHD)return;document.querySelectorAll('[data-gi]').forEach(e=>GHD[e.dataset.gi].on=e.checked);document.querySelectorAll('[data-gn]').forEach(e=>GHD[e.dataset.gn].name=e.value.trim()||GHD[e.dataset.gn].defName);document.querySelectorAll('[data-gk]').forEach(e=>GHD[e.dataset.gk].nick=e.value.split(',').map(x=>x.trim()).filter(Boolean));
+ ghDraw(true);$('ghr').textContent='Saved · tell Google "sincronizá mis dispositivos"';
+ try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();const r=await fetch(S.cfg.ib+'/gh-devices?k='+encodeURIComponent(IBK),{method:'POST',body:JSON.stringify(GHD)});if(!r.ok)throw new Error('Cloud inbox answered '+r.status);const j=await r.json();GHD=j.devices;ghDraw(j.linked)}catch(e){$('ghr').textContent=e.message}};
+document.querySelectorAll('nav [data-t=set]').forEach(b=>b.addEventListener('click',ghLoad));
 </script>
 </body>
 </html>
