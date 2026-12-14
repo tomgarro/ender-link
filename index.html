@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.18.1">
+<meta name="app-version" content="1.18.2">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -421,7 +421,8 @@ function tube(x,p,w,c){x.beginPath();x.moveTo(p[0],p[1]);x.bezierCurveTo(p[2],p[
 function paint(s,t){const c=$('art');if(!c||!PA.ok)return 0;const r=c.getBoundingClientRect();if(!r.width)return 0;
  const dp=devicePixelRatio||1,W=Math.round(r.width*dp),H=Math.round(r.height*dp);if(c.width!==W||c.height!==H){c.width=W;c.height=H}
  const x=c.getContext('2d'),k=Math.min(W/SPR.w,H/SPR.h);x.setTransform(k,0,0,k,(W-SPR.w*k)/2,(H-SPR.h*k)/2);x.clearRect(-W,-H,W*3,H*3);
- const dt=Math.min(.1,(t-(PA.last||t))/1000);PA.last=t;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const dt=Math.min(.1,(t-(PA.last||t))/1000);PA.last=t;/* The tablet has Android animations at 0 (for speed), which its WebView reports as "reduce motion": there the printer still moves. */
+ const calm=!window.MothershipApps&&matchMedia('(prefers-reduced-motion:reduce)').matches;
  const on=s.st!=='offline'&&!pOff(s),pr=on&&s.st==='printing'&&!s.paused,keep=on&&s.st!=='idle',p=Math.max(0,s.pct||0)/100;
  const zp=keep?(s.layers>0?s.layer/s.layers:p)*40:0;PA.zp+=(zp-PA.zp)*Math.min(1,dt*3);
  let tu=0,tv=0,tz=Z0;if(pr){tz=PA.zp;if(!calm){const q=t/1000%9;if(q<3.2){const a=q/3.2*Math.PI*4;tu=RP*.92*Math.cos(a);tv=RP*.92*Math.sin(a)}
@@ -461,7 +462,7 @@ function part(x,cx,cy,hp,a){if(a<=0)return;x.save();x.globalAlpha=a;const E=(y,f
 function ufo(x,cx,cy,e){x.save();x.globalAlpha=Math.min(1,(1-e)*3);x.globalCompositeOperation='lighter';x.fillStyle='rgba(220,235,255,.10)';x.beginPath();x.moveTo(cx-8,cy+4);x.lineTo(cx+8,cy+4);x.lineTo(cx+30,cy+150);x.lineTo(cx-30,cy+150);x.fill();
  x.globalCompositeOperation='source-over';x.fillStyle='#8b8b93';x.beginPath();x.ellipse(cx,cy-3,9,7,0,Math.PI,0);x.fill();x.fillStyle='#ececee';x.beginPath();x.ellipse(cx,cy+2,22,6,0,0,7);x.fill();x.restore()}
 function celebrate(){/* easter egg: see docs/EASTER_EGGS.md */
- if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const n=performance.now();PA.wink=LS.get('noegg')==='1'?0:n;PA.egg=n+(PA.wink?900:0);kick();toast('Print finished ✔');beep()}
+ if(!window.MothershipApps&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;const n=performance.now();PA.wink=LS.get('noegg')==='1'?0:n;PA.egg=n+(PA.wink?900:0);kick();toast('Print finished ✔');beep()}
 $('brand').onclick=()=>{const n=($('brand')._n=($('brand')._n||0)+1);if(n===5){$('brand')._n=0;celebrate()}};
 function draw(){const c=$('chart'),r=c.parentNode.getBoundingClientRect(),dp=devicePixelRatio||1;if(!r.width)return;
  c.width=r.width*dp;c.height=r.height*dp;const x=c.getContext('2d');x.scale(dp,dp);const W=r.width,H=r.height;
