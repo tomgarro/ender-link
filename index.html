@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.16.3">
+<meta name="app-version" content="1.17.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -98,6 +98,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
 .fc{display:grid;grid-template-columns:128px 1fr;gap:12px;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:10px;min-width:0}.fc canvas{width:128px;height:128px;background:#0d0d0f;border-radius:10px;border:1px solid var(--ln)}
 .fc .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small{color:var(--mu);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small.mt{white-space:normal}.fc .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.fc .btn{margin:0;min-height:44px;padding:0 12px}.fc.off .acts{opacity:.4}
 .dlbar{clear:both;position:relative;height:8px;border-radius:4px;background:#222;margin:12px 0 6px}.dlbar i{display:block;height:100%;border-radius:4px;background:#bbb;transition:width .8s}.dlbar.fast i{background:linear-gradient(90deg,#666,#fff)}.dlbar b{position:absolute;top:-13px;margin-left:-11px;font-size:16px;transition:left .8s;font-weight:normal}
+.btn.lp{box-shadow:inset 0 -2px 0 #e8e8ea}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -494,7 +495,7 @@ $('testN').onclick=async()=>{await post('/api/notify-test');toast('Test sent —
 $('saveI').onclick=async()=>{const o={ib:$('s_ib').value.trim()};if($('s_ik').value)o.ik=$('s_ik').value.trim();const r=await post('/api/config',o);if(r.ok){S=await r.json();$('s_ik').value='';$('ibr').textContent='Saved';toast('Saved')}else $('ibr').textContent=await r.text()};
 $('saveK').onclick=async()=>{const r=await post('/api/config',{keepM:$('s_keep').value});if(r.ok){S=await r.json();$('keepr').textContent='Saved';toast('Saved')}else $('keepr').textContent=await r.text()};
 $('saveR').onclick=async()=>{const v=[0,1,2,3,4,5].map(i=>$('pr'+i).value).join(',');const r=await post('/api/config',{pre:v});if(r.ok){S=await r.json();$('prr').textContent='Saved';toast('Presets saved');titles()}else $('prr').textContent=await r.text()};
-const titles=()=>{if(!S||!S.pre)return;document.querySelectorAll('[data-p]').forEach(b=>{const i=['PLA','PETG','ABS'].indexOf(b.dataset.p);b.title=S.pre[2*i]+' / '+S.pre[2*i+1]+' °C'})};
+const titles=()=>{if(!S||!S.pre)return;document.querySelectorAll('[data-p]').forEach(b=>{const i=['PLA','PETG','ABS'].indexOf(b.dataset.p);b.title=S.pre[2*i]+' / '+S.pre[2*i+1]+' °C'+(S.lp===b.dataset.p?' · Ok Google, precalentar':'');b.classList.toggle('lp',S.lp===b.dataset.p)})};
 $('saveP').onclick=async()=>{if($('s_tx').checked&&!S.cfg.tx&&!confirm('Only turn this on if pin 2 of the CH340G is wired to GPIO7. While on, avoid using the printer USB port at the same time.')){$('s_tx').checked=false;return}
  await post('/api/config',{name:$('s_name').value.trim()||'Ender 3',watts:$('s_watts').value,price:$('s_price').value,baud:$('s_baud').value,tx:b1($('s_tx').checked)});toast('Saved')};
 
@@ -804,7 +805,7 @@ async function cmd(a,v){if(S&&!S.cfg.tx){ctlRes('Sending is off. Turn it on in S
  try{const r=await post('/api/cmd',{a,v:v===undefined?0:v});const t=await r.text();ctlRes(r.ok?'✓ Sent':t);return r.ok}catch(e){ctlRes('No answer from Ender Link');return false}}
 $('pwrB').onclick=()=>{if(S)power(pOff(S))};
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a==='cancel'&&!confirm('Cancel this print? Heaters turn off.'))return;cmd(a)});
-document.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(S&&!S.cfg.tx)return ctlRes('Sending is off (Settings → Printer).');const r=await post('/api/preset',{p:b.dataset.p});ctlRes(r.ok?'✓ '+b.dataset.p+' heating':await r.text())});
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(S&&!S.cfg.tx)return ctlRes('Sending is off (Settings → Printer).');if(S){S.lp=b.dataset.p;titles()}const r=await post('/api/preset',{p:b.dataset.p});ctlRes(r.ok?'✓ '+b.dataset.p+' heating':await r.text())});
 /* Sliders follow the printer's real targets unless you are touching them */
 let drag=0;
 const sl=(id,out,send,lbl)=>{const e=$(id);e.oninput=()=>{drag=Date.now();$(out).textContent=lbl(+e.value)};e.onchange=()=>{drag=Date.now();send(+e.value)}};
