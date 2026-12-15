@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.18.5">
+<meta name="app-version" content="1.19.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -59,6 +59,12 @@ section{display:none;height:100%}section.act{display:block}
 .row{display:grid;grid-template-columns:28px 1fr auto auto;gap:12px;align-items:center;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:12px 14px}
 .row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row small{color:var(--mu)}
 .scroll{height:100%;overflow:auto}
+.hed{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.62)}.hed.on{display:flex}
+.hed .card{width:min(440px,100%);max-height:100%;overflow:auto}.hed h3{margin-bottom:4px}.hed .sub{color:var(--mu);font-size:13px;margin:0 0 6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.seg button{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;border-radius:12px;border:1px solid var(--ln);background:var(--s2);color:var(--mu);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600}
+.seg button.on[data-r=ok]{background:#173222;border-color:var(--ok);color:#bff0cd}.seg button.on[data-r=fail]{background:#351a1a;border-color:var(--bad);color:#ffc4c4}
+.hed .acts{display:flex;gap:10px;justify-content:flex-end}.row .grade{transition:transform .5s}.row .grade.flip{transform:rotateY(360deg) scale(1.15)}
+
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-content:start}
 label{display:block;color:var(--mu);font-size:13px;margin:10px 0 4px}
 input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--ln);background:var(--s2);color:var(--tx);font:inherit;min-height:44px}
@@ -305,6 +311,10 @@ M27 S10 ; report SD progress every 10 s</pre>
   <label>Network</label><input id="s_ssid"><label>Password</label><input id="s_pass" type="password"><span class="btn g" id="saveW">Save and restart</span></details></div>
 </div></div></section>
 </main>
+<div class="hed" id="hed" role="dialog" aria-modal="true" aria-labelledby="hedt"><div class="card"><h3 id="hedt">Edit print</h3><p class="sub num" id="hedm"></p>
+ <label for="hedn">Name</label><input id="hedn" maxlength="60" autocomplete="off">
+ <label>How did it come out?</label><div class="seg"><button type="button" data-r="ok">✓ Good</button><button type="button" data-r="fail">✕ Failed</button></div>
+ <div class="acts"><button class="btn g" id="hedx" type="button">Cancel</button><button class="btn" id="heds" type="button">Save</button></div></div></div>
 <div class="toast" id="toast"></div><div id="night"></div>
 <script>
 /* Remote mode (v1.4): the same page served from GitHub Pages over https talks to the printer through a
@@ -348,9 +358,9 @@ M27 S10 ; report SD progress every 10 s</pre>
    if(path==='/api/preview'){const F=await loadF();let pv={};try{pv=JSON.parse(F.pv||'{}')}catch(e){}const g=pv[new URLSearchParams(url.split('?')[1]).get('n')];if(!g)return J({},404);
     const bin=atob(g),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return new Response(u8,{status:200,headers:{'Content-Type':'application/octet-stream'}})}
    return J({},404)}
-  const kind={'/api/cmd':'cmd','/api/preset':'preset','/api/notify-test':'notify','/api/job':'job','/api/files/print':'fprint','/api/files/delete':'fdel','/api/files/refresh':'ls','/api/queue':'queue','/api/config':'cfg','/api/spools':'spool','/api/history/rename':'hren'}[path];
+  const kind={'/api/cmd':'cmd','/api/preset':'preset','/api/notify-test':'notify','/api/job':'job','/api/files/print':'fprint','/api/files/delete':'fdel','/api/files/refresh':'ls','/api/queue':'queue','/api/config':'cfg','/api/spools':'spool','/api/history/rename':'hren','/api/history/edit':'hed'}[path];
   if(!kind)return new Response('Only on the home Wi-Fi',{status:403});
-  const b=new URLSearchParams(o&&o.body||''),a=kind==='hren'?b.get('i')||'0':kind==='preset'?b.get('p')||'':kind==='fprint'||kind==='fdel'?b.get('n')||'':b.get('a')||'',v=kind==='job'?b.get('g')||'0':kind==='queue'?b.get('q')||'':kind==='cfg'||kind==='spool'?b.toString():kind==='hren'?encodeURIComponent(b.get('n')||''):b.get('v')||'0';
+  const b=new URLSearchParams(o&&o.body||''),a=kind==='hed'?(b.get('i')||'0')+'.'+(b.get('t')||'0'):kind==='hren'?b.get('i')||'0':kind==='preset'?b.get('p')||'':kind==='fprint'||kind==='fdel'?b.get('n')||'':b.get('a')||'',v=kind==='job'?b.get('g')||'0':kind==='queue'?b.get('q')||'':kind==='cfg'||kind==='spool'?b.toString():kind==='hren'?encodeURIComponent(b.get('n')||''):kind==='hed'?(b.get('r')||'-')+','+encodeURIComponent(b.get('n')||''):b.get('v')||'0';
   const id=Math.random().toString(36).slice(2,10);
   const w=await patch({c:{stringValue:[id,Date.now(),kind,a,v].join('|')},w:{integerValue:String(Date.now())}});wSent=Date.now();
   if(!w.ok)return new Response('Could not reach the relay',{status:503});
@@ -481,8 +491,24 @@ async function loadHist(){try{hist=await (await fetch('/api/history')).json()}ca
  hist.forEach(h=>{const r=document.createElement('div');r.className='row';const ok=h.r==='ok';
   r.innerHTML='<span class="grade" style="background:'+(ok?'#5bbf7a':'#ef5b5b')+'">'+(ok?'✓':'!')+'</span><div class="n"></div><small class="num"></small><small class="num"></small>';
   r.children[1].textContent=h.f;r.children[2].textContent=fmt(h.d)+(h.g?' · '+Math.round(h.g)+' g':'')+(h.k?' · '+h.k.toFixed(2)+' kWh':'');r.children[3].textContent=h.t?new Date(h.t*1000).toLocaleDateString([], {day:'2-digit',month:'short'}):'';
-  r.style.cursor='pointer';r.title='Tap to rename';r.onclick=async()=>{const i=hist.indexOf(h),n=prompt('Name for this print:',h.f);if(!n||!n.trim()||n===h.f)return;const old=h.f;h.f=n.trim().slice(0,60);r.children[1].textContent=h.f;
-   try{const x=await post('/api/history/rename',{i,n:h.f});if(!x.ok)throw await x.text();toast('Renamed')}catch(e){h.f=old;r.children[1].textContent=old;toast('Not renamed: '+String(e).slice(0,60))}};L.appendChild(r)})}
+  r.style.cursor='pointer';r.title='Tap to edit';r.onclick=()=>hedOpen(h,r);L.appendChild(r)})}
+/* History: rename and mark by hand how a print came out (v1.19). One sheet, saved in one request. */
+let hedH=null,hedR=null,hedSel='';
+function hedOpen(h,r){hedH=h;hedR=r;hedSel=h.r==='ok'?'ok':'fail';$('hedn').value=h.f;
+ $('hedm').textContent=(h.t?new Date(h.t*1000).toLocaleString([],{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+' · ':'')+fmt(h.d)+(h.g?' · '+Math.round(h.g)+' g':'');
+ hedSeg();$('hed').classList.add('on');setTimeout(()=>$('heds').focus(),30)}
+function hedSeg(){document.querySelectorAll('#hed .seg button').forEach(b=>{b.classList.toggle('on',b.dataset.r===hedSel);b.setAttribute('aria-pressed',b.dataset.r===hedSel)})}
+function hedClose(){$('hed').classList.remove('on');hedH=hedR=null}
+function hedPaint(r,h){const ok=h.r==='ok',g=r.children[0];g.style.background=ok?'#5bbf7a':'#ef5b5b';g.textContent=ok?'✓':'!';r.children[1].textContent=h.f}
+document.querySelectorAll('#hed .seg button').forEach(b=>b.onclick=()=>{hedSel=b.dataset.r;hedSeg()});
+$('hedx').onclick=hedClose;$('hed').onclick=e=>{if(e.target.id==='hed')hedClose()};
+addEventListener('keydown',e=>{if(!$('hed').classList.contains('on'))return;if(e.key==='Escape')hedClose();else if(e.key==='Enter')$('heds').click()});
+$('heds').onclick=async()=>{const h=hedH,r=hedR;if(!h)return;const n=$('hedn').value.trim().slice(0,60),nn=n&&n!==h.f?n:'',rr=hedSel!==(h.r==='ok'?'ok':'fail')?hedSel:'';
+ hedClose();if(!nn&&!rr)return;const old={f:h.f,r:h.r},i=hist.indexOf(h);if(nn)h.f=nn;if(rr)h.r=rr;hedPaint(r,h);
+ /* egg: docs/EASTER_EGGS.md (v1.19.0) */if(rr==='ok'&&old.r!=='ok'&&LS.get('noegg')!=='1'){const g=r.children[0];g.classList.add('flip');setTimeout(()=>g.classList.remove('flip'),600)}
+ try{const x=await post('/api/history/edit',{i,t:h.t||0,n:nn,r:rr});if(!x.ok){const m=await x.text();throw x.status===403||x.status===404?'the printer needs firmware 1.19 for this':m}
+  toast(rr?(rr==='ok'?'Marked as good':'Marked as failed'):'Renamed')}
+ catch(e){h.f=old.f;h.r=old.r;hedPaint(r,h);toast('Not saved: '+String(e).slice(0,70))}};
 async function logs(){if(tab==='console'){try{const j=await (await fetch('/api/log?since='+seq)).json();seq=j.seq;const C=$('con'),f=$('cf').value.toLowerCase(),ht=$('ctemp').checked,end=C.scrollTop+C.clientHeight>=C.scrollHeight-20;
  j.lines.forEach(l=>{if(f&&!l.toLowerCase().includes(f))return;if(ht&&/(^|\s)T:/.test(l))return;const d=document.createElement('div');d.textContent=l;d.className=/error|halted|runaway|mintemp|maxtemp/i.test(l)?'e':/^echo|busy/i.test(l)?'w':l==='ok'?'o':/^>/.test(l)?'s':'';C.appendChild(d)});
  while(C.childNodes.length>400)C.removeChild(C.firstChild);if(end)C.scrollTop=C.scrollHeight}catch(e){}}setTimeout(logs,1000)}
