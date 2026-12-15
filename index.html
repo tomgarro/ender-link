@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.19.0">
+<meta name="app-version" content="1.19.1">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -636,7 +636,7 @@ async function loadFiles(){const n=$('fnote');n.textContent='Reading the SD…';
  try{j=await (await fetch('/api/files')).json()}catch(e){n.textContent='No answer from the printer';return}
  if(j.live)for(const n in FGone)if(!(FGone[n]>Date.now()))delete FGone[n];FL=(j.files||[]).filter(x=>!FGone[x.n]);if(Date.now()>FPend)FQ=j.q?j.q.split(','):[];FB=!!j.busy;
  $('fup').textContent=S&&S.dl?'Copying from the cloud inbox: '+dlInfo(0).n+' · '+dlInfo(0).t:S&&S.upr&&/^Failed/.test(S.upr)?'Last upload: '+S.upr:'';$('fup').style.display=$('fup').textContent?'block':'none';$('fup').style.color=S&&S.dl?'var(--tx)':'var(--hot)';
- n.textContent=j.live?FL.length+' file'+(FL.length==1?'':'s'):(j.busy?'Printer busy: showing what was sent':S&&(S.cached||S.age>150000)?'Printer off or out of reach: showing the last list':'SD list not read yet: showing what was sent');renderFiles();loadCloud();
+ n.textContent=j.live?FL.length+' file'+(FL.length==1?'':'s'):(j.busy?({tx:'Sending is off (Settings): showing what was sent',upload:'Copying a file to the SD: showing what was sent',paused:'Printer paused: showing what was sent',heating:'Heating up: showing what was sent',printing:'Printing: files sent now go to the SD when it ends'}[j.why]||'Printer busy: showing what was sent'):S&&(S.cached||S.age>150000)?'Printer off or out of reach: showing the last list':'SD list not read yet: showing what was sent');renderFiles();loadCloud();
  if(window.REMOTE&&!j.live&&!j.busy&&Date.now()-FAsk>60000){FAsk=Date.now();post('/api/files/refresh').then(r=>{if(r.status===200)setTimeout(()=>{if(tab==='files')loadFiles()},6000)}).catch(()=>{})}}
 let FAsk=0;
 // Remote app: phone notifications through tom-push (Tom Kit). Hidden at home (plain http cannot receive push).
