@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.19.1">
+<meta name="app-version" content="1.19.2">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -119,6 +119,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
  <div class="brand" id="brand"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="24" rx="22" ry="7" fill="#ececee"/><path d="M21 22a11 9 0 0 1 22 0" fill="#8b8b93"/><path d="M24 31l-6 25h28l-6-25z" fill="#ececee" opacity=".18"/><rect x="25" y="46" width="14" height="3" rx="1" fill="#ececee"/><rect x="23" y="50" width="18" height="3" rx="1" fill="#ececee"/><rect x="21" y="54" width="22" height="3" rx="1" fill="#ececee"/></svg><span id="pname">Ender Link</span></div>
  <span class="pill"><i class="dot" id="dot"></i><span id="conn">Connecting</span></span>
  <span class="pill num" id="wifi" title="Wi-Fi signal">Wi-Fi —</span>
+ <span class="pill num" id="ver" title="Ender Link version (printer firmware · this app)" style="display:none"></span>
  <button class="pill" id="bell" style="display:none;cursor:pointer;border:0;font:inherit" title="Notifications on this phone">🔔 Notify me</button>
  <button id="kx" aria-label="Menu">☰</button><nav id="nav"><button data-t="live" class="act">Live</button><button data-t="v3d">3D</button><button data-t="hist">History</button><button data-t="files">Files</button><button data-t="tools">Tools</button><button data-t="console">Console</button><button data-t="set">Settings</button></nav>
 </header>
@@ -411,9 +412,12 @@ function render(){if(S){art(S);pwrUI(S)}
  document.title=(s.st==='printing'&&p>=0?Math.floor(p)+'% · ':'')+s.name;
  spLive();
  if(lastSt==='printing'&&s.st==='done')celebrate();lastSt=s.st;
- $('cg').disabled=!s.cfg.tx;
- $('dev').innerHTML='';[['Firmware',s.v],['IP',s.ip],['Address','http://ender.local'],['Up',fmt(s.up)]].forEach(([k,v])=>{const d=document.createElement('div');d.textContent=k+': '+v;$('dev').appendChild(d)});
+ $('cg').disabled=!s.cfg.tx;verPill(s);
+ $('dev').innerHTML='';[['Firmware',s.v],['App',AV],['IP',s.ip],['Address','http://ender.local'],['Up',fmt(s.up)]].forEach(([k,v])=>{const d=document.createElement('div');d.textContent=k+': '+v;$('dev').appendChild(d)});
 }
+/* v1.19.2: the version always in sight (header pill; "app x" only when this page is older or newer than the printer) */
+const AV=(document.querySelector('meta[name=app-version]')||{}).content||'';
+function verPill(s){const e=$('ver');if(!e||!s.v)return;e.style.display='';e.textContent='v'+s.v+(AV&&AV!==s.v?' · app '+AV:'')}
 const cmp=(v,a)=>{const d=(v-a)/a*100;return Math.abs(d)<8?'as usual':(d>0?Math.round(d)+'% slower than usual':Math.round(-d)+'% faster than usual')};
 const SPR=/*SPR*/{"w":532,"h":752,"s":0.4,"o":[400,80],"frame":[0,0,527,746,3,2],"bed":[0,975,354,186,73,468],"gantry":[0,748,378,225,58,278],"head":[356,975,126,126,214,344],"post":[529,0,81,250,63,407]}/*SPR*/;
 /* Live printer: Nano Banana sprite layers (web/printer.webp, tools/build_sprites.py), animated in a canvas */
@@ -834,10 +838,10 @@ addEventListener('pointerdown',()=>{try{if(!AC)AC=new (window.AudioContext||wind
 function beep(){if(LS.get('sound')==='0'||!AC)return;try{[0,.25].forEach(d=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.setValueAtTime(.18,AC.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d+.2);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.22)})}catch(e){}}
 const ctlRes=t=>toast(t);
 async function cmd(a,v){if(S&&!S.cfg.tx){ctlRes('Sending is off. Turn it on in Settings → Printer (pin 2 → GPIO7 wired).');return false}
- try{const r=await post('/api/cmd',{a,v:v===undefined?0:v});const t=await r.text();ctlRes(r.ok?'✓ Sent':t);return r.ok}catch(e){ctlRes('No answer from Ender Link');return false}}
+ try{const r=await post('/api/cmd',{a,v:v===undefined?0:v});const t=await r.text();ctlRes(r.ok?(/^Queued/.test(t)?t:'✓ Sent'):t);return r.ok}catch(e){ctlRes('No answer from Ender Link');return false}}
 $('pwrB').onclick=()=>{if(S)power(pOff(S))};
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a==='cancel'&&!confirm('Cancel this print? Heaters turn off.'))return;cmd(a)});
-document.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(S&&!S.cfg.tx)return ctlRes('Sending is off (Settings → Printer).');if(S){S.lp=b.dataset.p;titles()}const r=await post('/api/preset',{p:b.dataset.p});ctlRes(r.ok?'✓ '+b.dataset.p+' heating':await r.text())});
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(S&&!S.cfg.tx)return ctlRes('Sending is off (Settings → Printer).');if(S){S.lp=b.dataset.p;titles()}const r=await post('/api/preset',{p:b.dataset.p});const t=await r.text();ctlRes(r.ok?(/^Queued/.test(t)?t:'✓ '+b.dataset.p+' heating'):t)});
 /* Sliders follow the printer's real targets unless you are touching them */
 let drag=0;
 const sl=(id,out,send,lbl)=>{const e=$(id);e.oninput=()=>{drag=Date.now();$(out).textContent=lbl(+e.value)};e.onchange=()=>{drag=Date.now();send(+e.value)}};
