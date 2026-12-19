@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.26.0">
+<meta name="app-version" content="1.26.1">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -85,7 +85,8 @@ pre{background:#060607;border:1px solid var(--ln);border-radius:12px;padding:12p
 .glow{animation:gl 2.4s ease-in-out infinite}@keyframes gl{50%{opacity:.55}}
 @keyframes ufo{0%{transform:translate(0,0)}40%{transform:translate(0,-70px) scale(1.15)}100%{transform:translate(260px,-160px) scale(.3);opacity:0}}
 @media (max-width:900px){
- header{flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left))}nav{order:9;margin:0;width:100%;justify-content:space-between}nav button{padding:9px 5px;font-size:12.5px}
+ body{height:auto;min-height:100%}
+ header{position:sticky;top:var(--ts-h,0px);z-index:40;flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left))}nav{order:9;margin:0;width:100%;justify-content:space-between}nav button{padding:9px 5px;font-size:12.5px}
  main{padding:12px}.grid{grid-template-columns:1fr;height:auto}section{height:auto}#live{height:auto}
  .hero{flex-direction:column}.ringw{width:min(260px,70vw)}.ins{grid-template-columns:1fr 1fr}.art{flex:none;height:min(96vw,460px)}.chartc{height:220px;flex:none}
  #con{height:60vh}.scroll{height:auto}
@@ -106,7 +107,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
 .fc .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small{color:var(--mu);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small.mt{white-space:normal}.fc .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.fc .btn{margin:0;min-height:44px;padding:0 12px}.fc.off .acts{opacity:.4}
 .dlbar{clear:both;position:relative;height:8px;border-radius:4px;background:#222;margin:12px 0 6px}.dlbar i{display:block;height:100%;border-radius:4px;background:#bbb;transition:width .8s}.dlbar.fast i{background:linear-gradient(90deg,#666,#fff)}.dlbar b{position:absolute;top:-13px;margin-left:-11px;font-size:16px;transition:left .8s;font-weight:normal}
 .btn.lp{box-shadow:inset 0 -2px 0 #e8e8ea}
-.mrow{display:grid;grid-template-columns:1fr minmax(80px,30%) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}.mrow:first-child{border-top:0}.mrow .mt2{min-width:0}.mrow .mt2 b{display:block;font-weight:600}.mrow .mt2 small{color:var(--mu)}.mrow .bar{margin:0}.mrow.due b{color:var(--hot)}@media(max-width:520px){.mrow{grid-template-columns:1fr auto}.mrow .bar{grid-column:1/-1;grid-row:2}}.plrc{border-color:var(--hot);flex-shrink:0}body.plron #live .chartc{display:none}.plrc h3{color:var(--hot)}.sch3{grid-template-columns:1fr 1fr 1fr}.sch3 button.on{background:#33240f;border-color:var(--hot);color:#ffd9ae}</style>
+.mrow{display:grid;grid-template-columns:1fr minmax(80px,30%) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}.mrow:first-child{border-top:0}.mrow .mt2{min-width:0}.mrow .mt2 b{display:block;font-weight:600}.mrow .mt2 small{color:var(--mu)}.mrow .bar{margin:0}.mrow.due b{color:var(--hot)}@media(max-width:520px){.mrow{grid-template-columns:1fr auto}.mrow .bar{grid-column:1/-1;grid-row:2}}.plrc{border-color:var(--hot);flex-shrink:0}body.plron #live .chartc{display:none}.plrc h3{color:var(--hot)}.sch3{grid-template-columns:1fr 1fr 1fr}.sch3 button.on{background:#33240f;border-color:var(--hot);color:#ffd9ae}html,body{overscroll-behavior:none}</style>
 <script>/*tom-status:begin*/
 /* tom-status.js · kit piece · Tom's apps (standard #21)
    Full screen only: a thin bar with the clock, the device battery and 1-3 key facts of the app.
