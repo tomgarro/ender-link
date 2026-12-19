@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.19.3">
+<meta name="app-version" content="1.26.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://*.workers.dev">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://*.workers.dev https://ntfy.sh">
 <title>Ender Link</title>
 <link rel="icon" href="icon-192.png">
 <style>
@@ -106,7 +106,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
 .fc .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small{color:var(--mu);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small.mt{white-space:normal}.fc .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.fc .btn{margin:0;min-height:44px;padding:0 12px}.fc.off .acts{opacity:.4}
 .dlbar{clear:both;position:relative;height:8px;border-radius:4px;background:#222;margin:12px 0 6px}.dlbar i{display:block;height:100%;border-radius:4px;background:#bbb;transition:width .8s}.dlbar.fast i{background:linear-gradient(90deg,#666,#fff)}.dlbar b{position:absolute;top:-13px;margin-left:-11px;font-size:16px;transition:left .8s;font-weight:normal}
 .btn.lp{box-shadow:inset 0 -2px 0 #e8e8ea}
-</style>
+.mrow{display:grid;grid-template-columns:1fr minmax(80px,30%) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}.mrow:first-child{border-top:0}.mrow .mt2{min-width:0}.mrow .mt2 b{display:block;font-weight:600}.mrow .mt2 small{color:var(--mu)}.mrow .bar{margin:0}.mrow.due b{color:var(--hot)}@media(max-width:520px){.mrow{grid-template-columns:1fr auto}.mrow .bar{grid-column:1/-1;grid-row:2}}.plrc{border-color:var(--hot);flex-shrink:0}body.plron #live .chartc{display:none}.plrc h3{color:var(--hot)}.sch3{grid-template-columns:1fr 1fr 1fr}.sch3 button.on{background:#33240f;border-color:var(--hot);color:#ffd9ae}</style>
 <script>/*tom-status:begin*/
 /* tom-status.js · kit piece · Tom's apps (standard #21)
    Full screen only: a thin bar with the clock, the device battery and 1-3 key facts of the app.
@@ -236,13 +236,18 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
   <div class="card art"><canvas id="art" role="img" aria-label="Printer"></canvas></div>
  </div>
  <div class="col">
+  <div class="card plrc" id="plrc" style="display:none"><h3>Power cut while printing</h3>
+   <p style="margin:0 0 10px" id="plrt"></p>
+   <div class="ctl"><span class="btn" id="plrGo">Resume print</span><span class="btn g" id="plrNo">Discard</span></div>
+   <small style="color:var(--mu);display:block;margin-top:8px">Resume keeps the part on the bed: the printer heats up, homes X and Y only and goes on from where it stopped. Check the part is still stuck before resuming.</small></div>
   <div class="temps">
    <div class="card"><h3>Hotend</h3><div class="t"><b class="num" id="th">—</b><span class="num" id="tht">/ —</span></div><div class="bar"><i id="thb" style="background:var(--hot)"></i></div></div>
    <div class="card"><h3>Bed</h3><div class="t"><b class="num" id="tb">—</b><span class="num" id="tbt">/ —</span></div><div class="bar"><i id="tbb" style="background:var(--bed)"></i></div></div>
   </div>
   <div class="card" id="ctlc"><h3>Control</h3>
    <div class="ctl"><span class="btn g" data-a="pause">Pause</span><span class="btn g" data-a="resume" id="resB">Resume</span><span class="btn g" data-a="cancel" style="color:var(--bad)">Cancel</span><span class="btn g" id="pwrB" style="display:none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-2px"><path d="M12 3v8M6.6 6.6a8 8 0 1 0 10.8 0"/></svg>&nbsp;<b id="pwrL" style="font-weight:500">Turn on</b></span>
-    <span style="flex:1"></span><span class="btn g sm" data-p="PLA" title="210 / 60 °C">PLA</span><span class="btn g sm" data-p="PETG" title="235 / 80 °C">PETG</span><span class="btn g sm" data-p="ABS" title="245 / 100 °C">ABS</span></div>
+    <span style="flex:1"></span><span class="btn g sm" data-p="PLA" title="210 / 60 °C">PLA</span><span class="btn g sm" data-p="PETG" title="235 / 80 °C">PETG</span><span class="btn g sm" data-p="ABS" title="245 / 100 °C">ABS</span><span class="btn g sm" id="schB" title="Preheat later" aria-label="Preheat later" style="display:inline-flex;align-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 4 2.5 6.5M19 4l2.5 2.5"/></svg></span></div>
+   <div id="schP" style="display:none;color:var(--hot);font-size:13px;margin:-4px 0 6px;cursor:pointer"></div>
    <div class="slide"><label>Hotend</label><input type="range" id="sh" min="0" max="260" step="5" value="0" style="accent-color:var(--hot)"><b class="num" id="shv">off</b></div>
    <div class="slide"><label>Bed</label><input type="range" id="sb" min="0" max="110" step="5" value="0" style="accent-color:var(--bed)"><b class="num" id="sbv">off</b></div>
    <details><summary style="cursor:pointer;color:var(--mu);font-size:13px;min-height:32px;display:flex;align-items:center">Fan and more</summary>
@@ -293,6 +298,9 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
   <label>When I don't know a print's weight, assume (g per hour)</label><input id="s_gph" type="number" step="0.5" inputmode="decimal" style="max-width:200px">
   <div style="color:var(--mu);font-size:13px;margin-top:8px">Exact weight comes from the 3D tab: open the print's .gcode and Ender Link knows how many grams it needs.</div>
  </div>
+ <div class="card" style="grid-column:1/-1" id="mntc"><h3>Maintenance</h3>
+  <div style="color:var(--mu);font-size:13px;margin-bottom:6px">Counted in printing hours. A notification comes when a job is due; mark it done here.</div>
+  <div id="mntL"></div></div>
  <div class="card" style="grid-column:1/-1"><h3>Guided calibration</h3>
   <div style="color:var(--mu);font-size:13px">One step at a time. Each step runs a fixed command; the printer must be on and sending enabled.</div>
   <div class="stepbox"><div style="font-weight:600" id="cal_t">1 · Home the axes</div><div style="color:var(--mu);margin:6px 0 10px" id="cal_d">Moves the head to its home corner. Clear the bed first.</div>
@@ -348,6 +356,12 @@ M27 S10 ; report SD progress every 10 s</pre>
   <div class="sw">Part ready / safe to power off<input type="checkbox" id="s_nCool"></div>
   <div class="sw">Watchdogs (temperature, stuck, lost contact)<input type="checkbox" id="s_nWatch"></div>
   <span class="btn" id="saveN">Save</span> <span class="btn g" id="testN">Send a test</span></div>
+ <div class="card rmok" id="conc"><h3>Connection</h3>
+  <p style="color:var(--mu);margin:0 0 8px">How fast the phone, the tablet and Google Home hear from the printer. Each switch saves at once.</p>
+  <div class="sw">Instant sync (every 1–2 s while you watch, check-in every 5 s otherwise)<input type="checkbox" data-x="1" data-n="Instant sync"></div>
+  <div class="sw">Urgent phone notifications (they arrive with the phone asleep)<input type="checkbox" data-x="2" data-n="Urgent notifications"></div>
+  <div class="sw">Live channel: commands, Google Home and opening the app reach the printer at once (signed, through ntfy.sh)<input type="checkbox" data-x="4" data-n="Live channel"></div>
+  <div id="conInfo" style="color:var(--mu);font-size:12px;margin-top:6px"></div></div>
  <div class="card"><h3>Printer</h3>
   <label>Name</label><input id="s_name">
   <label>Average power (W)</label><input id="s_watts" type="number" inputmode="decimal">
@@ -377,6 +391,13 @@ M27 S10 ; report SD progress every 10 s</pre>
  <div class="card"><h3>Features</h3>
   <div class="sw">Pause before the spool runs out (swap it, then Resume)<input type="checkbox" id="f_pause"></div>
   <div class="sw">Filament check on every layer<input type="checkbox" id="f_runout"></div>
+  <div class="sw">Print again from History (tap a past print)<input type="checkbox" data-x="8" data-n="Print again"></div>
+  <div class="sw">Maintenance reminders by printing hours (Tools → Maintenance)<input type="checkbox" data-x="32" data-n="Maintenance reminders"></div>
+  <div class="sw">Resume after a power cut (needs the Ender-3 Link Marlin, from v1.25)<input type="checkbox" data-x="64" data-n="Resume after a power cut"></div>
+  <div id="plrI" style="color:var(--mu);font-size:12px;margin:-2px 0 8px"></div>
+  <div class="sw">Scheduled preheat (clock button in Control)<input type="checkbox" data-x="128" data-n="Scheduled preheat"></div>
+  <div class="sw">Smart time left (learns how your prints compare with the slicer's estimate)<input type="checkbox" data-x="16" data-n="Smart time left"></div>
+  <div id="etaI" style="color:var(--mu);font-size:12px;margin:-2px 0 8px"></div>
   <div class="sw">Turn the printer off when bed and hotend are cool (Smart Life switch through the Cloud inbox)<input type="checkbox" id="f_off"></div>
   <label>Other switch: "off" URL (http, optional)</label><input id="s_offUrl" placeholder="http://192.168.1.50/off">
   <div class="sw">Timelapse snapshot on every layer<span class="pend">needs ESP32-CAM</span><input type="checkbox" id="f_tl"></div>
@@ -412,7 +433,12 @@ M27 S10 ; report SD progress every 10 s</pre>
 <div class="hed" id="hed" role="dialog" aria-modal="true" aria-labelledby="hedt"><div class="card"><h3 id="hedt">Edit print</h3><p class="sub num" id="hedm"></p>
  <label for="hedn">Name</label><input id="hedn" maxlength="60" autocomplete="off">
  <label>How did it come out?</label><div class="seg"><button type="button" data-r="ok">✓ Good</button><button type="button" data-r="fail">✕ Failed</button></div>
- <div class="acts"><button class="btn g" id="hedx" type="button">Cancel</button><button class="btn" id="heds" type="button">Save</button></div></div></div>
+ <div class="acts"><button class="btn g" id="hedp" type="button" title="Starts this file again from the SD">▶ Print again</button><button class="btn g" id="hedx" type="button">Cancel</button><button class="btn" id="heds" type="button">Save</button></div></div></div>
+<div class="hed" id="sch" role="dialog" aria-modal="true" aria-labelledby="scht"><div class="card"><h3 id="scht">Preheat later</h3><p class="sub" id="schm">The printer must be on, or plugged into the Smart Life switch (it switches it on).</p>
+ <label>Preset</label><div class="seg sch3"><button type="button" data-v="PLA">PLA</button><button type="button" data-v="PETG">PETG</button><button type="button" data-v="ABS">ABS</button></div>
+ <label for="scht2">At</label><input id="scht2" type="time" step="300">
+ <div class="ctl" style="margin-top:8px"><span class="btn g sm" data-m="30">+30 min</span><span class="btn g sm" data-m="60">+1 h</span><span class="btn g sm" data-m="120">+2 h</span></div>
+ <div class="acts"><button class="btn g" id="schC" type="button" style="color:var(--bad)">Cancel it</button><button class="btn g" id="schX" type="button">Close</button><button class="btn" id="schS" type="button">Set</button></div></div></div>
 <div class="toast" id="toast"></div><div id="night"></div>
 <script>
 /* Remote mode (v1.4): the same page served from GitHub Pages over https talks to the printer through a
@@ -431,10 +457,16 @@ M27 S10 ; report SD progress every 10 s</pre>
  const sv=f=>f?(f.stringValue!=null?f.stringValue:f.integerValue!=null?+f.integerValue:null):null;
  let doc=null,got=0,wSent=0,inflight=null;
  const patch=(fields,extra)=>of(U(Object.keys(fields).map(f=>'&updateMask.fieldPaths='+f).join('')+'&mask.fieldPaths=t'+(extra||'')),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})});
- const beat=()=>{if(document.hidden||Date.now()-wSent<30000)return;wSent=Date.now();patch({w:{integerValue:String(Date.now())}}).catch(()=>{})};
+ /* v1.21 live channel: each command and "someone is watching" also goes to an ntfy.sh topic named after the key, signed
+    with it (HMAC-SHA256); the printer keeps that stream open and acts at once. The relay write stays as the fallback. */
+ const te=new TextEncoder();let hk=null,topic=null;
+ const hm=async(m,n)=>{if(!hk)hk=await crypto.subtle.importKey('raw',te.encode(k),{name:'HMAC',hash:'SHA-256'},false,['sign']);return [...new Uint8Array(await crypto.subtle.sign('HMAC',hk,te.encode(m)))].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,n)};
+ const live=async pl=>{try{if(!k||!(window.crypto&&crypto.subtle))return;if(!topic)topic='el'+await hm('ender-live-topic',22);await of('https://ntfy.sh/'+topic,{method:'POST',body:(await hm(pl,32))+' '+pl})}catch(e){}};
+ R.live=live;R.hm=hm;
+ const beat=()=>{if(document.hidden||Date.now()-wSent<30000)return;wSent=Date.now();live('w|'+Date.now());patch({w:{integerValue:String(Date.now())}}).catch(()=>{})};
  async function load(force){
   if(!k)throw new Error('not linked');beat();
-  if(!force&&doc&&Date.now()-got<2000)return doc;if(inflight)return inflight;
+  if(!force&&doc&&Date.now()-got<900)return doc;if(inflight)return inflight;
   inflight=(async()=>{const r=await of(U(['s','t','tp','h','sp','r'].map(f=>'&mask.fieldPaths='+f).join('')),{cache:'no-store'});
    if(r.status===404)throw new Error('waiting');if(!r.ok)throw new Error('http '+r.status);
    const f=(await r.json()).fields||{};doc={s:sv(f.s),t:sv(f.t)||0,tp:sv(f.tp),h:sv(f.h),sp:sv(f.sp),r:sv(f.r)};got=Date.now();R.offline=false;
@@ -456,13 +488,13 @@ M27 S10 ; report SD progress every 10 s</pre>
    if(path==='/api/preview'){const F=await loadF();let pv={};try{pv=JSON.parse(F.pv||'{}')}catch(e){}const g=pv[new URLSearchParams(url.split('?')[1]).get('n')];if(!g)return J({},404);
     const bin=atob(g),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return new Response(u8,{status:200,headers:{'Content-Type':'application/octet-stream'}})}
    return J({},404)}
-  const kind={'/api/cmd':'cmd','/api/preset':'preset','/api/notify-test':'notify','/api/job':'job','/api/files/print':'fprint','/api/files/delete':'fdel','/api/files/refresh':'ls','/api/queue':'queue','/api/config':'cfg','/api/spools':'spool','/api/history/rename':'hren','/api/history/edit':'hed'}[path];
+  const kind={'/api/cmd':'cmd','/api/preset':'preset','/api/notify-test':'notify','/api/job':'job','/api/files/print':'fprint','/api/files/delete':'fdel','/api/files/refresh':'ls','/api/queue':'queue','/api/config':'cfg','/api/spools':'spool','/api/history/rename':'hren','/api/history/edit':'hed','/api/history/reprint':'hrep','/api/maint':'mnt'}[path];
   if(!kind)return new Response('Only on the home Wi-Fi',{status:403});
-  const b=new URLSearchParams(o&&o.body||''),a=kind==='hed'?(b.get('i')||'0')+'.'+(b.get('t')||'0'):kind==='hren'?b.get('i')||'0':kind==='preset'?b.get('p')||'':kind==='fprint'||kind==='fdel'?b.get('n')||'':b.get('a')||'',v=kind==='job'?b.get('g')||'0':kind==='queue'?b.get('q')||'':kind==='cfg'||kind==='spool'?b.toString():kind==='hren'?encodeURIComponent(b.get('n')||''):kind==='hed'?(b.get('r')||'-')+','+encodeURIComponent(b.get('n')||''):b.get('v')||'0';
-  const id=Math.random().toString(36).slice(2,10);
-  const w=await patch({c:{stringValue:[id,Date.now(),kind,a,v].join('|')},w:{integerValue:String(Date.now())}});wSent=Date.now();
+  const b=new URLSearchParams(o&&o.body||''),a=kind==='hed'||kind==='hrep'?(b.get('i')||'0')+'.'+(b.get('t')||'0'):kind==='hren'?b.get('i')||'0':kind==='preset'?b.get('p')||'':kind==='mnt'?b.get('i')||'0':kind==='fprint'||kind==='fdel'?b.get('n')||'':b.get('a')||'',v=kind==='job'?b.get('g')||'0':kind==='queue'?b.get('q')||'':kind==='cfg'||kind==='spool'?b.toString():kind==='hren'?encodeURIComponent(b.get('n')||''):kind==='hed'?(b.get('r')||'-')+','+encodeURIComponent(b.get('n')||''):b.get('v')||'0';
+  const id=Math.random().toString(36).slice(2,10),cs=[id,Date.now(),kind,a,v].join('|');live(cs);
+  const w=await patch({c:{stringValue:cs},w:{integerValue:String(Date.now())}});wSent=Date.now();
   if(!w.ok)return new Response('Could not reach the relay',{status:503});
-  for(let i=0;i<16;i++){await new Promise(r=>setTimeout(r,1500));try{const d=await load(true);if(d.r&&d.r.indexOf(id+'|')===0){const p=d.r.split('|');return new Response(p.slice(2).join('|'),{status:+p[1]||200})}}catch(e){}}
+  for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,i<10?600:1200));try{const d=await load(true);const ln=(d.r||'').split('\n').find(l=>l.indexOf(id+'|')===0);if(ln){const p=ln.split('|');return new Response(p.slice(2).join('|'),{status:+p[1]||200})}}catch(e){}}
   return new Response('Sent. Waiting for the printer to confirm…',{status:202})};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){wSent=0;beat()}});
  if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
@@ -496,7 +528,7 @@ function render(){if(S){art(S);pwrUI(S)}
  $('file').textContent=s.file||(live?'Print in progress':s.st==='done'?'Last print':'Waiting for the printer');
  $('empty').style.display=live||s.st==='done'?'none':'block';
  $('el').textContent=s.el?fmt(s.el):'—';
- const pe=s.bp>1?s.bp:p;if(s.st==='printing'&&pe>1&&pe<100){const left=s.el*(100-pe)/pe;$('left').textContent=fmt(left);cdCheck(left);$('eta').textContent=new Date(Date.now()+left*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
+ const pe=s.bp>1?s.bp:p;if(s.st==='printing'&&(s.left>=0||pe>1&&pe<100)){const left=s.left>=0?s.left:s.el*(100-pe)/pe;eggEta(s,left);$('left').textContent=fmt(left);cdCheck(left);$('eta').textContent=new Date(Date.now()+left*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
  else{$('left').textContent=s.st==='done'?'Done':'—';$('eta').textContent='—'}
  if(window.TomStatus){const pr=s.st==='printing'||s.st==='heating',T=(s.h||0).toFixed(0)+'° / '+(s.b||0).toFixed(0)+'°';TomStatus.set(pr?[['',$('pct').textContent+(s.pct>=99&&LS.get('noegg')!=='1'?' ✦':'')],['Left',$('left').textContent],['',T]]:[['',LBL[s.st]||''],['',T]])}
  const kwh=s.cfg.watts*s.el/3.6e6;$('costl').textContent=s.cfg.price>0?'Energy cost':'Energy';$('cost').textContent=s.el?(s.cfg.price>0?'$'+(kwh*s.cfg.price).toFixed(kwh*s.cfg.price<10?2:0):kwh.toFixed(2)+' kWh'):'—';
@@ -509,8 +541,8 @@ function render(){if(S){art(S);pwrUI(S)}
  $('io').textContent=(s.tot.sec/3600).toFixed(1)+' h';$('iox').textContent=s.tot.n?(s.tot.n+' prints · '+Math.round(s.tot.ok/s.tot.n*100)+'% ok'):'printing time';
  document.title=(s.st==='printing'&&p>=0?Math.floor(p)+'% · ':'')+s.name;
  spLive();
- if(lastSt==='printing'&&s.st==='done')celebrate();lastSt=s.st;
- $('cg').disabled=!s.cfg.tx;verPill(s);
+ if(lastSt==='printing'&&s.st==='done')celebrate();lastSt=s.st;if(tab==='set')etaInfo();if(tab==='tools')mntDraw();plrUI(s);schUI();
+ $('cg').disabled=!s.cfg.tx;verPill(s);if(tab==='set')conInfo();
  $('dev').innerHTML='';[['Firmware',s.v],['App',AV],['IP',s.ip],['Address','http://ender.local'],['Up',fmt(s.up)]].forEach(([k,v])=>{const d=document.createElement('div');d.textContent=k+': '+v;$('dev').appendChild(d)});
 }
 /* v1.19.2: the version always in sight (header pill; "app x" only when this page is older or newer than the printer) */
@@ -574,7 +606,8 @@ function part(x,cx,cy,hp,a){if(a<=0)return;x.save();x.globalAlpha=a;const E=(y,f
 function ufo(x,cx,cy,e){x.save();x.globalAlpha=Math.min(1,(1-e)*3);x.globalCompositeOperation='lighter';x.fillStyle='rgba(220,235,255,.10)';x.beginPath();x.moveTo(cx-8,cy+4);x.lineTo(cx+8,cy+4);x.lineTo(cx+30,cy+150);x.lineTo(cx-30,cy+150);x.fill();
  x.globalCompositeOperation='source-over';x.fillStyle='#8b8b93';x.beginPath();x.ellipse(cx,cy-3,9,7,0,Math.PI,0);x.fill();x.fillStyle='#ececee';x.beginPath();x.ellipse(cx,cy+2,22,6,0,0,7);x.fill();x.restore()}
 function celebrate(){/* easter egg: see docs/EASTER_EGGS.md */
- if(!window.MothershipApps&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;const n=performance.now();PA.wink=LS.get('noegg')==='1'?0:n;PA.egg=n+(PA.wink?900:0);kick();toast('Print finished ✔');beep()}
+ const f=S&&S.file,c=f&&+LS.get('eta10:'+f),onTime=c&&LS.get('noegg')!=='1'&&Math.abs(Date.now()-c)<120000;if(f)try{localStorage.removeItem('eta10:'+f)}catch(e){}
+ if(!window.MothershipApps&&matchMedia('(prefers-reduced-motion:reduce)').matches){if(onTime)toast('Print finished ✔ · called it at 10 % ⏱');return}const n=performance.now();PA.wink=LS.get('noegg')==='1'?0:n;PA.egg=n+(PA.wink?900:0);kick();toast(onTime?'Print finished ✔ · called it at 10 % ⏱':'Print finished ✔');beep()}
 $('brand').onclick=()=>{const n=($('brand')._n=($('brand')._n||0)+1);if(n===5){$('brand')._n=0;celebrate()}};
 function draw(){const c=$('chart'),r=c.parentNode.getBoundingClientRect(),dp=devicePixelRatio||1;if(!r.width)return;
  c.width=r.width*dp;c.height=r.height*dp;const x=c.getContext('2d');x.scale(dp,dp);const W=r.width,H=r.height;
@@ -586,7 +619,10 @@ function draw(){const c=$('chart'),r=c.parentNode.getBoundingClientRect(),dp=dev
  if(S&&S.ht){const y=H-S.ht/mx*H;x.setLineDash([4,5]);x.strokeStyle='#f2a65a55';x.beginPath();x.moveTo(30,y);x.lineTo(W,y);x.stroke();x.setLineDash([])}}
 async function poll(){try{const r=await fetch('/api/state',{cache:'no-store'});S=await r.json();fails=0;$('banner').style.display='none';render();if(S.remote)rmtPill();
  T.h.push(Math.round(S.h*10));T.b.push(Math.round(S.b*10));if(T.h.length>600){T.h.shift();T.b.shift()}if(tab==='live')draw()}
- catch(e){if(++fails>2){if(window.REMOTE)$('banner').textContent=REMOTE.key?'Waiting for the printer to come online… (it checks in every 20 s)':'Not linked yet';$('banner').style.display='block'}}setTimeout(poll,S&&S.st==='printing'?1500:2500)}
+ catch(e){if(++fails>2){if(window.REMOTE)$('banner').textContent=REMOTE.key?'Waiting for the printer to come online… (it checks in every few seconds)':'Not linked yet';$('banner').style.display='block'}}setTimeout(poll,pollGap())}
+/* v1.20: 1 s while it prints or heats (1.2 s from outside home), slower idle, and almost nothing while the page is hidden (cloud quota) */
+function pollGap(){const busy=S&&(S.st==='printing'||S.st==='heating'||S.paused);if(window.REMOTE&&document.hidden)return 15000;return window.REMOTE?(busy?1200:2000):(busy?1000:1500)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.REMOTE)setTimeout(poll,50)});
 async function temps(){try{T=await (await fetch('/api/temps')).json();draw()}catch(e){}}
 async function loadHist(){try{hist=await (await fetch('/api/history')).json()}catch(e){hist=[]}const L=$('hlist');L.innerHTML='';
  if(!hist.length){L.innerHTML='<div class="card" style="color:var(--mu)">No prints yet. Finished prints land here with time, heat-up and energy.</div>';return}
@@ -598,7 +634,13 @@ async function loadHist(){try{hist=await (await fetch('/api/history')).json()}ca
 let hedH=null,hedR=null,hedSel='';
 function hedOpen(h,r){hedH=h;hedR=r;hedSel=h.r==='ok'?'ok':'fail';$('hedn').value=h.f;
  $('hedm').textContent=(h.t?new Date(h.t*1000).toLocaleString([],{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+' · ':'')+fmt(h.d)+(h.g?' · '+Math.round(h.g)+' g':'');
+ const rp=!!(S&&S.cfg&&((S.cfg.f2==null?4294967295:S.cfg.f2)>>>0)&8);$('hedp').style.display=rp?'':'none';
+ const busy=S&&(S.st==='printing'||S.st==='heating'||S.paused);$('hedp').disabled=!!busy;$('hedp').title=busy?'The printer is busy':'Starts this file again from the SD';
  hedSeg();$('hed').classList.add('on');setTimeout(()=>$('heds').focus(),30)}
+/* v1.22: print a past job again (Settings → Features → Print again from History) */
+$('hedp').onclick=async()=>{const h=hedH;if(!h)return;const i=hist.indexOf(h);if(!confirm('Print "'+h.f+'" again?\nCheck that the bed is clear.'))return;hedClose();
+ toast('Starting '+h.f+'…');try{const r=await post('/api/history/reprint',{i,t:h.t||0});const m=await r.text();if(!r.ok&&r.status!==202)throw r.status===403&&/Only on/.test(m)?'the printer needs firmware 1.22 for this':m;
+  toast(r.status===202?'Sent: the printer starts it in a moment':'Printing '+h.f+' again');document.querySelector('nav button[data-t=live]').click()}catch(e){toast('Not started: '+String(e).slice(0,80))}};
 function hedSeg(){document.querySelectorAll('#hed .seg button').forEach(b=>{b.classList.toggle('on',b.dataset.r===hedSel);b.setAttribute('aria-pressed',b.dataset.r===hedSel)})}
 function hedClose(){$('hed').classList.remove('on');hedH=hedR=null}
 function hedPaint(r,h){const ok=h.r==='ok',g=r.children[0];g.style.background=ok?'#5bbf7a':'#ef5b5b';g.textContent=ok?'✓':'!';r.children[1].textContent=h.f}
@@ -618,9 +660,53 @@ $('cs').onclick=async()=>{const g=$('cg').value.trim();if(!g)return;const r=awai
 $('cg').onkeydown=e=>{if(e.key==='Enter')$('cs').onclick()};
 function fill(){if(!S)return;const c=S.cfg;if(S.pre)S.pre.forEach((v,i)=>{const e=$('pr'+i);if(e&&document.activeElement!==e)e.value=v});$('s_topic').value=c.topic;if(document.activeElement!==$('s_ib'))$('s_ib').value=c.ib||'';$('s_ik').placeholder=c.ik?'key saved (type to replace)':'key';if(document.activeElement!==$('s_keep'))$('s_keep').value=String(c.keepM||0);$('s_nMile').checked=c.nMile;$('s_nCool').checked=c.nCool;$('s_nWatch').checked=c.nWatch;$('s_name').value=S.name;$('s_watts').value=c.watts;$('s_price').value=c.price;$('s_baud').value=c.baud;$('s_tx').checked=c.tx;$('s_ssid').value=c.ssid;
  $('s_fast').checked=c.fast!==false;$('f_pause').checked=!!(c.feat&1);$('f_runout').checked=!!(c.feat&2);$('f_off').checked=!!(c.feat&4);$('f_tl').checked=!!(c.feat&8);$('s_offUrl').value=c.offUrl||'';$('s_camUrl').value=c.camUrl||'';
- rmtFill();$('f_kiosk').checked=LS.get('kiosk')==='1';$('f_sound').checked=LS.get('sound')!=='0';$('f_cd').value=LS.get('cd')||0}
-document.querySelector('[data-t=set]').addEventListener('click',fill);
+ xFill();rmtFill();$('f_kiosk').checked=LS.get('kiosk')==='1';$('f_sound').checked=LS.get('sound')!=='0';$('f_cd').value=LS.get('cd')||0}
+document.querySelector('[data-t=set]').addEventListener('click',fill);document.querySelector('[data-t=set]').addEventListener('click',()=>setTimeout(etaInfo,50));
 const b1=x=>x?'1':'0';
+/* v1.20: switches of the second set (cfg.f2 bit mask): every one saves on its own, the change shows at once (standard 8) */
+function xFill(){if(!S||!S.cfg)return;const f=(S.cfg.f2==null?4294967295:S.cfg.f2)>>>0;document.querySelectorAll('input[data-x]').forEach(i=>{i.checked=!!(f&+i.dataset.x)});conInfo()}
+function etaInfo(){const e=$('etaI');if(!e||!S||S.kfn==null)return;const d=Math.round((S.kf-1)*100);
+ e.textContent=S.kfn?'Learnt from '+S.kfn+' print'+(S.kfn>1?'s':'')+': they take '+(Math.abs(d)<3?'about what the slicer says':Math.abs(d)+'% '+(d>0?'longer':'less')+' than the slicer says'):'Learns from the next print sent through Ender Link'}
+/* v1.26 scheduled preheat: kept by the cloud inbox Worker (cron every minute), so it works with the printer off and the
+   Smart Life switch. At home the ESP32 asks the Worker for us; from outside, the page asks it directly. */
+let SCH=null,schAt=0,schSel='PLA',schPend=0;
+const schOn=()=>!!(S&&S.cfg&&S.cfg.ib&&(((S.cfg.f2==null?4294967295:S.cfg.f2)>>>0)&128));
+async function schApi(m,q){q=q||'';if(window.REMOTE){if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();return fetch(S.cfg.ib+'/sched'+q+(q?'&':'?')+'k='+encodeURIComponent(IBK),{method:m})}return fetch('/api/sched'+q,{method:m})}
+async function schLoad(){if(!schOn())return;try{const j=await (await schApi('GET')).json();SCH=j.sched||null;schAt=Date.now();schUI()}catch(e){}}
+const hm2=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+function schUI(){const b=$('schB'),p=$('schP');if(!b)return;const on=schOn();b.style.display=on?'':'none';if(on&&Date.now()-schAt>300000&&tab==='live'&&!document.hidden){schAt=Date.now();schLoad()}
+ const v=on&&SCH&&SCH.at>Date.now()-60000?SCH:null;p.style.display=v?'':'none';if(v)p.textContent='Scheduled: preheat '+(v.p==='last'?(S.lp||'last preset'):v.p)+' at '+hm2(v.at)+(new Date(v.at).toDateString()!==new Date().toDateString()?' tomorrow':'')}
+function schSeg(){document.querySelectorAll('#sch .sch3 button').forEach(x=>{x.classList.toggle('on',x.dataset.v===schSel);x.setAttribute('aria-pressed',x.dataset.v===schSel)})}
+function schOpen(){schSel=(SCH&&SCH.p!=='last'&&SCH.p)||S.lp||'PLA';schSeg();const t=SCH&&SCH.at>Date.now()?new Date(SCH.at):new Date(Date.now()+3600000);$('scht2').value=String(t.getHours()).padStart(2,'0')+':'+String(Math.round(t.getMinutes()/5)*5%60).padStart(2,'0');
+ $('schC').style.display=SCH&&SCH.at>Date.now()?'':'none';$('sch').classList.add('on')}
+function schWhen(){const [h,m]=($('scht2').value||'').split(':').map(Number);if(isNaN(h))return 0;const d=new Date();d.setHours(h,m,0,0);if(d.getTime()<Date.now()-60000)d.setDate(d.getDate()+1);return d.getTime()}
+$('schB').onclick=schOpen;$('schP').onclick=schOpen;$('schX').onclick=()=>$('sch').classList.remove('on');$('sch').onclick=e=>{if(e.target.id==='sch')$('sch').classList.remove('on')};
+document.querySelectorAll('#sch .sch3 button').forEach(x=>x.onclick=()=>{schSel=x.dataset.v;schSeg()});
+document.querySelectorAll('#sch [data-m]').forEach(x=>x.onclick=()=>{const t=new Date(Date.now()+x.dataset.m*60000);$('scht2').value=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')});
+$('schS').onclick=async()=>{const at=schWhen();if(!at){toast('Pick a time');return}const old=SCH;SCH={at,p:schSel};$('sch').classList.remove('on');schUI();
+ try{const r=await schApi('POST','?at='+at+'&p='+schSel);const j=await r.json().catch(()=>({}));if(!r.ok)throw j.error||('HTTP '+r.status);SCH=j.sched||SCH;toast('Preheat '+schSel+' at '+hm2(at))}catch(e){SCH=old;schUI();toast('Not set: '+String(e).slice(0,70))}};
+$('schC').onclick=async()=>{const old=SCH;SCH=null;$('sch').classList.remove('on');schUI();try{const r=await schApi('POST','?clear=1');if(!r.ok)throw 'HTTP '+r.status;toast('Scheduled preheat cancelled')}catch(e){SCH=old;schUI();toast('Not cancelled: '+String(e).slice(0,60))}};
+/* v1.25 power cut: Resume / Discard (M1000 / M1000 C on the printer); the card goes at once, the printer confirms behind */
+let plrGone=0;function plrUI(s){const c=$('plrc');if(!c)return;const p=s.plr&&Date.now()-plrGone>15000?s.plr:null;c.style.display=p?'':'none';document.body.classList.toggle('plron',!!p);if(p)$('plrt').textContent=p.f+' stopped at about '+p.p+'% when the power went off.'+(s.plrc===0?' This printer\'s Marlin cannot resume it: flash the Ender-3 Link build first.':'');
+ $('plrGo').style.display=s.plrc===0?'none':'';const i=$('plrI');if(i)i.textContent=s.plrc===1?'Marlin: power-loss recovery '+(s.plrm===1?'on':'off'):s.plrc===0?'This Marlin has no power-loss recovery: copy the Ender-3 Link .bin (printer/firmware) to the SD and switch the printer on':'Marlin: not asked yet'}
+async function plrAct(go){if(go&&!confirm('Resume the print? Make sure the part is still stuck to the bed and nothing is in the way.'))return;if(!go&&!confirm('Discard the print that was cut?'))return;plrGone=Date.now();plrUI(S);
+ try{const r=await post('/api/cmd',{a:go?'plrgo':'plrno'});if(!r.ok&&r.status!==202)throw await r.text();toast(go?'Resuming: the printer heats up first':'Discarded')}catch(e){plrGone=0;plrUI(S);toast('Not sent: '+String(e).slice(0,60))}}
+$('plrGo').onclick=()=>plrAct(1);$('plrNo').onclick=()=>plrAct(0);
+/* v1.24 maintenance: hours since each job (tenths from the printer); "Done" shows at once and syncs behind (standard 8) */
+const MNT=[['Check the bed level',25],['Lubricate the Z screw and rods',50],['Check belts and eccentric nuts',100],['Change the nozzle',250]];let mntPend={};
+function mntDraw(){const L=$('mntL'),c=$('mntc');if(!L||!S)return;const on=S.mnt&&((S.cfg.f2==null?4294967295:S.cfg.f2)>>>0)&32;c.style.display=on?'':'none';if(!on)return;
+ if(L.childNodes.length!==MNT.length){L.innerHTML='';MNT.forEach(([n],i)=>{const r=document.createElement('div');r.className='mrow';r.innerHTML='<div class="mt2"><b></b><small class="num"></small></div><div class="bar"><i></i></div><span class="btn g">Done ✓</span>';
+  r.querySelector('b').textContent=n;r.querySelector('.btn').onclick=()=>mntDo(i);L.appendChild(r)})}
+ MNT.forEach(([n,h],i)=>{const r=L.childNodes[i],since=mntPend[i]?0:(S.mnt[i]||0)/10,due=since>=h;r.querySelector('small').textContent=Math.floor(since)+' h of '+h+(due?' · due':'');
+  const b=r.querySelector('i');b.style.width=Math.min(100,since/h*100)+'%';b.style.background=due?'var(--hot)':'';r.classList.toggle('due',due)})}
+async function mntDo(i){if(!confirm(MNT[i][0]+': done?'))return;mntPend[i]=1;mntDraw();try{const r=await post('/api/maint',{i});if(!r.ok&&r.status!==202)throw await r.text();toast('Marked as done')}catch(e){toast('Not saved: '+String(e).slice(0,60))}setTimeout(()=>{delete mntPend[i]},8000)}
+/* egg: docs/EASTER_EGGS.md (v1.23.0) — the finish time shown at 10 % */
+function eggEta(s,left){const k='eta10';if(s.pct>=10&&s.pct<12&&s.file&&!LS.get(k+':'+s.file))LS.set(k+':'+s.file,String(Date.now()+left*1000))}
+function conInfo(){const e=$('conInfo');if(!e||!S)return;const n=S.pn,pr=S.pr,a=[];
+ a.push(n>0?'Last phone notification reached '+n+' phone'+(n>1?'s':''):n===0?'No phone gets notifications yet: open Ender Link on the phone and turn them on (Settings → This phone)':pr<0?'Phone notifications: waiting for memory or connection, they retry by themselves':'');
+ if(S.fw)a.push(S.fw+' cloud writes today (free plan: 20,000)');if(S.live!=null)a.push('Live channel: '+(S.live?'connected':'connecting…'));e.textContent=a.filter(Boolean).join(' · ')}
+document.querySelectorAll('input[data-x]').forEach(i=>i.onchange=async()=>{const bit=+i.dataset.x,old=(S.cfg.f2==null?4294967295:S.cfg.f2)>>>0,nf=((old&~bit)|(i.checked?bit:0))>>>0;S.cfg.f2=nf;
+ try{const r=await post('/api/config',{f2:nf});if(!r.ok)throw await r.text();toast((i.dataset.n||i.parentNode.firstChild.textContent.replace(/\s*\(.*$/,''))+(i.checked?': on':': off'))}catch(e){S.cfg.f2=old;i.checked=!!(old&bit);toast('Not saved: '+String(e).slice(0,60))}});
 $('s_fast').onchange=async()=>{const r=await post('/api/config',{fast:b1($('s_fast').checked)});if(r.ok){S=await r.json();toast($('s_fast').checked?'Fast upload on':'Fast upload off')}};
 $('saveN').onclick=async()=>{await post('/api/config',{topic:$('s_topic').value.trim(),nMile:b1($('s_nMile').checked),nCool:b1($('s_nCool').checked),nWatch:b1($('s_nWatch').checked)});toast('Saved')};
 $('testN').onclick=async()=>{await post('/api/notify-test');toast('Test sent — check your devices')};
@@ -747,10 +833,12 @@ let FAsk=0;
  const show=st=>{cur=st;b.style.display='';b.textContent=st==='on'?'🔔 On':st==='denied'?'🔕 Blocked':'🔔 Notify me';b.style.opacity=st==='on'?.7:1;
   $('pnState').textContent=L[st]||st;$('pnBtn').textContent=st==='on'?'Turn off':'Turn on';$('pnTest').style.display=st==='on'?'':'none'};
  const ref=()=>TomPush.state().then(show).catch(()=>{});addEventListener('load',ref);
- const tog=async()=>{const st=await TomPush.state();try{if(st==='on'){await TomPush.disable();toast('Notifications off on this phone')}
+ /* v1.20: a subscription the browser renewed or tom-push dropped is registered again, quietly (permission already given, never after "Turn off") */
+ addEventListener('load',()=>setTimeout(async()=>{try{if(Notification.permission!=='granted'||LS.get('pn:off')==='1'||Date.now()-(+LS.get('pn:t')||0)<432e5)return;await TomPush.enable('tom');LS.set('pn:t',String(Date.now()));ref()}catch(e){}},4000));
+ const tog=async()=>{const st=await TomPush.state();try{if(st==='on'){await TomPush.disable();LS.set('pn:off','1');toast('Notifications off on this phone')}
   else if(st==='install-first')toast('Add Ender Link to the home screen first');else if(st==='denied')toast('Notifications are blocked for this site in the browser settings');
-  else{await TomPush.enable('tom');toast('Done: this phone gets the printer’s notifications')}}catch(e){toast(e.message==='denied'?'Permission not given':'Could not turn them on')}ref()};
- b.onclick=tog;$('pnBtn').onclick=tog;$('pnTest').onclick=async()=>{await post('/api/notify-test');toast('Test sent: it arrives when the printer checks in (up to 20 s)')}})();
+  else{await TomPush.enable('tom');LS.set('pn:off','0');LS.set('pn:t',String(Date.now()));toast('Done: this phone gets the printer’s notifications')}}catch(e){toast(e.message==='denied'?'Permission not given':'Could not turn them on')}ref()};
+ b.onclick=tog;$('pnBtn').onclick=tog;$('pnTest').onclick=async()=>{await post('/api/notify-test');toast('Test sent: it arrives in a few seconds')}})();
 // Upload progress from S.dl = "name|pct|bytes per second|fast"
 function dlInfo(size){if(!S||!S.dl)return null;const a=S.dl.split('|'),p=+a[1]||0,r=+a[2]||0,f=a[3]==='1';let t=(f?'⚡ Fast · ':'')+p+'%';
  if(r>0){t+=' · '+(r/1024).toFixed(r<10240?1:0)+' KB/s';if(size){const s=size*(100-p)/100/r;t+=' · '+(s<90?Math.max(1,Math.round(s))+' s':Math.round(s/60)+' min')+' left'}}return{n:a[0],p,f,t}}
@@ -926,7 +1014,7 @@ function spLive(){if(!S)return;const f=S.fil,a=SP.s.find(x=>x.id===SP.a);if(a&&M
  $('splc').style.background=a?a.c:'#ececee';let t=f.name+' · '+f.rem+' g left';
  const live=S.st==='printing'&&S.pct>0;const need=f.job>0?f.job*(live?(100-S.pct)/100:1):(live&&S.el?f.gph*S.el/3600*(100-S.pct)/S.pct:0);
  if(need>0)t+=need>f.rem?' · ⚠ short by '+Math.round(need-f.rem)+' g':' · enough ✓';$('splt').textContent=t}
-document.querySelector('[data-t=tools]').addEventListener('click',loadSp);
+document.querySelector('[data-t=tools]').addEventListener('click',loadSp);document.querySelector('[data-t=tools]').addEventListener('click',()=>setTimeout(mntDraw,30));
 addEventListener('resize',()=>{draw();kick()});
 /* ---- v1.3: printer controls, features, countdown, kiosk, G-code cache ---- */
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
