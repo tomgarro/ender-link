@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.19.2">
+<meta name="app-version" content="1.19.3">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,6 +17,7 @@
 html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;height:100%}
 body{display:flex;flex-direction:column;overflow-x:hidden}
 .num{font-variant-numeric:tabular-nums}
+html.ts-on header{padding-top:10px!important}
 header{display:flex;align-items:center;gap:14px;padding:calc(10px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 10px calc(18px + env(safe-area-inset-left));border-bottom:1px solid var(--ln);background:linear-gradient(#0e0e10,#0a0a0b)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:.3px;cursor:default;user-select:none}
 .brand svg{width:28px;height:28px}
@@ -106,6 +107,102 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
 .dlbar{clear:both;position:relative;height:8px;border-radius:4px;background:#222;margin:12px 0 6px}.dlbar i{display:block;height:100%;border-radius:4px;background:#bbb;transition:width .8s}.dlbar.fast i{background:linear-gradient(90deg,#666,#fff)}.dlbar b{position:absolute;top:-13px;margin-left:-11px;font-size:16px;transition:left .8s;font-weight:normal}
 .btn.lp{box-shadow:inset 0 -2px 0 #e8e8ea}
 </style>
+<script>/*tom-status:begin*/
+/* tom-status.js · kit piece · Tom's apps (standard #21)
+   Full screen only: a thin bar with the clock, the device battery and 1-3 key facts of the app.
+   Offline, no dependencies, ~2 KB. Hidden when the app is not full screen.
+   Use: load tom-status.js (or inline it), then TomStatus.set([['Progress','42%'],['Left','1:12']])
+   Full screen = display-mode fullscreen, the Fullscreen API, Mothership Apps (Android), a browser kiosk/F11,
+   or forced on with localStorage 'tom-status'='1' (off with '0').
+   Battery: MothershipApps.battery() (APK >= 1.8) -> navigator.getBattery() -> otherwise hidden. Never a made-up value.
+   While the bar shows, <html> has class ts-on and --ts-h (its height, notch included): the page may use it. */
+(function () {
+  if (window.TomStatus) return;
+  var W = window, D = document, el, kk, cl, bt, on = false, bat = null, items = [];
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function full() {
+    var f = ls('tom-status'); if (f === '0') return false; if (f === '1') return true;
+    try { if (W.matchMedia('(display-mode: fullscreen)').matches) return true; } catch (e) {}
+    if (D.fullscreenElement || D.webkitFullscreenElement) return true;
+    if (/MothershipApps/.test(navigator.userAgent)) return true;
+    return W.innerWidth >= screen.width && W.innerHeight >= screen.height - 1 && screen.width > 0;
+  }
+  function build() {
+    if (el) return;
+    var s = D.createElement('style');
+    s.textContent = '#tom-status{position:fixed;top:0;left:0;right:0;z-index:2147483000;box-sizing:border-box;display:none;align-items:center;gap:12px;' +
+      'height:calc(22px + env(safe-area-inset-top));padding:env(safe-area-inset-top) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));' +
+      'background:var(--ts-bg,#0a0a0b);color:var(--ts-fg,#a9a9b1);border-bottom:1px solid var(--ts-ln,#1d1d20);font:600 12px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;' +
+      'font-variant-numeric:tabular-nums;pointer-events:none;user-select:none;-webkit-user-select:none}' +
+      '#tom-status b{color:var(--ts-hi,#ececee);font-weight:700}#tom-status .k{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}' +
+      '#tom-status .k span+span:before{content:"·";margin:0 7px;opacity:.5}#tom-status .b{white-space:nowrap}' +
+      'html.ts-on body{padding-top:var(--ts-h)!important}html.ts-on{--ts-h:calc(22px + env(safe-area-inset-top))}';
+    D.head.appendChild(s);
+    el = D.createElement('div'); el.id = 'tom-status'; el.setAttribute('aria-hidden', 'true');
+    cl = D.createElement('b'); kk = D.createElement('div'); kk.className = 'k'; bt = D.createElement('div'); bt.className = 'b';
+    el.appendChild(cl); el.appendChild(kk); el.appendChild(bt); D.body.appendChild(el);
+  }
+  function two(n) { return n < 10 ? '0' + n : '' + n; }
+  function tick() { var d = new Date(); if (cl) cl.textContent = two(d.getHours()) + ':' + two(d.getMinutes()); }
+  function paintBat() {
+    if (!bt) return;
+    if (!bat) { bt.textContent = ''; return; }
+    bt.textContent = (bat.ch ? '⚡' : '') + bat.p + '%';
+  }
+  function paintItems() {
+    if (!kk) return; kk.textContent = '';
+    for (var i = 0; i < items.length && i < 3; i++) {
+      var sp = D.createElement('span'); sp.textContent = items[i][0] ? items[i][0] + ' ' : '';
+      var b = D.createElement('b'); b.textContent = items[i][1]; sp.appendChild(b); kk.appendChild(sp);
+    }
+  }
+  function readBat() {
+    try {
+      var B = W.MothershipApps;
+      if (B && typeof B.battery === 'function') {
+        var r = String(B.battery() || '').split(',');
+        var p = parseInt(r[0], 10);
+        bat = p >= 0 && p <= 100 ? { p: p, ch: r[1] === '1' } : null; paintBat(); return;
+      }
+    } catch (e) {}
+    if (!bat || bat.native) paintBat();
+  }
+  var gb = 0;
+  function webBat() {
+    if (gb || typeof navigator.getBattery !== 'function') return; gb = 1;
+    var done = false, t = setTimeout(function () { done = true; }, 2500);
+    try {
+      navigator.getBattery().then(function (b) {
+        if (done) return; clearTimeout(t);
+        function up() { bat = { p: Math.round(b.level * 100), ch: b.charging }; paintBat(); }
+        up(); b.addEventListener('levelchange', up); b.addEventListener('chargingchange', up);
+      }, function () {});
+    } catch (e) {}
+  }
+  function check() {
+    var n = full();
+    if (n === on) return;
+    on = n; build(); el.style.display = n ? 'flex' : 'none';
+    D.documentElement.classList.toggle('ts-on', n);
+    if (n) { tick(); readBat(); if (!(W.MothershipApps && W.MothershipApps.battery)) webBat(); paintItems(); }
+  }
+  W.TomStatus = {
+    set: function (a) { items = a || []; if (on) paintItems(); },
+    check: check,
+    on: function () { return on; },
+    battery: function () { return bat ? bat.p : null; }
+  };
+  function start() {
+    check();
+    setInterval(function () { tick(); }, 5000);
+    setInterval(function () { if (on) readBat(); }, 30000);
+    setInterval(check, 4000);
+    W.addEventListener('resize', check); D.addEventListener('fullscreenchange', check);
+    try { W.matchMedia('(display-mode: fullscreen)').addListener(check); } catch (e) {}
+  }
+  if (D.body) start(); else D.addEventListener('DOMContentLoaded', start);
+})();
+/*tom-status:end*/</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="tom-update.js" defer></script>
@@ -401,6 +498,7 @@ function render(){if(S){art(S);pwrUI(S)}
  $('el').textContent=s.el?fmt(s.el):'—';
  const pe=s.bp>1?s.bp:p;if(s.st==='printing'&&pe>1&&pe<100){const left=s.el*(100-pe)/pe;$('left').textContent=fmt(left);cdCheck(left);$('eta').textContent=new Date(Date.now()+left*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
  else{$('left').textContent=s.st==='done'?'Done':'—';$('eta').textContent='—'}
+ if(window.TomStatus){const pr=s.st==='printing'||s.st==='heating',T=(s.h||0).toFixed(0)+'° / '+(s.b||0).toFixed(0)+'°';TomStatus.set(pr?[['',$('pct').textContent+(s.pct>=99&&LS.get('noegg')!=='1'?' ✦':'')],['Left',$('left').textContent],['',T]]:[['',LBL[s.st]||''],['',T]])}
  const kwh=s.cfg.watts*s.el/3.6e6;$('costl').textContent=s.cfg.price>0?'Energy cost':'Energy';$('cost').textContent=s.el?(s.cfg.price>0?'$'+(kwh*s.cfg.price).toFixed(kwh*s.cfg.price<10?2:0):kwh.toFixed(2)+' kWh'):'—';
  $('th').textContent=s.h.toFixed(0)+'°';$('tht').textContent='/ '+(s.ht?s.ht+'°':'off');$('tb').textContent=s.b.toFixed(0)+'°';$('tbt').textContent='/ '+(s.bt?s.bt+'°':'off');
  $('thb').style.width=Math.min(100,s.h/(s.ht||260)*100)+'%';$('tbb').style.width=Math.min(100,s.b/(s.bt||110)*100)+'%';
