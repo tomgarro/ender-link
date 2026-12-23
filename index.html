@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.26.1">
+<meta name="app-version" content="1.26.2">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,6 +14,10 @@
 <style>
 :root{--bg:#0a0a0b;--s1:#121214;--s2:#18181b;--ln:#26262a;--tx:#ececee;--mu:#8b8b93;--dim:#55555c;--hot:#f2a65a;--bed:#7fb3ff;--ok:#5bbf7a;--bad:#ef5b5b;--r:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* v1.26.2: a slow tap presses, it never selects text. Only fields, results and the serial log can be selected. */
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.btn,button,nav button,label,summary{touch-action:manipulation}
+input,textarea,select,pre,.res,#con{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;height:100%}
 body{display:flex;flex-direction:column;overflow-x:hidden}
 .num{font-variant-numeric:tabular-nums}
@@ -863,7 +867,7 @@ async function loadCloud(){const w=$('clw');if(!(S&&S.cfg&&S.cfg.ib)){w.style.di
   bt(e.st==='queued'?'Cancel':'🗑',()=>clCall('/api/cloud/delete','&n='+encodeURIComponent(e.n),1),1,()=>{if(!confirm('Remove "'+e.name+'" from the cloud inbox?'+(e.st==='queued'?'\nIt has not reached the SD yet.':'')))return false;d.remove()});
   if(dl){const I=dlInfo(e.size),pb=document.createElement('div');pb.className='dlbar'+(I.f?' fast':'');pb.innerHTML='<i style="width:'+I.p+'%"></i>'+(I.f&&!localStorage.noegg?'<b style="left:'+I.p+'%">🛸</b>':'');d.appendChild(pb);
    const w=document.createElement('small');w.className='mt';w.style.cssText='display:block;clear:both';w.textContent=I.t;d.appendChild(w)}
-  else if(e.st==='queued'){const w=document.createElement('small');w.className='mt';w.style.cssText='display:block;clear:both';w.textContent=S.mh&&(S.mh<34000||S.fh<70000)?'Ender Link is short on memory right now; it retries every 30 s':'The printer checks the cloud every 30 s and starts by itself';d.appendChild(w)}
+  else if(e.st==='queued'){const w=document.createElement('small');w.className='mt';w.style.cssText='display:block;clear:both';w.textContent=S.mh&&(S.mh<34000||S.fh<70000)?'Ender Link is short on memory right now; it retries every 30 s':'The printer checks the cloud every 30 s and copies it by itself';d.appendChild(w)}
   d.appendChild(a);L.appendChild(d)})}
 {let n=0,t=0;$('clw').querySelector('h3').onclick=()=>{const m=Date.now();n=m-t<1200?n+1:1;t=m;if(n<5||localStorage.noegg)return;n=0;const u=document.createElement('div');u.textContent='🛸';u.style.cssText='position:fixed;left:-60px;top:40%;font-size:44px;z-index:99;transition:left 2.4s linear,top 2.4s ease-in-out;pointer-events:none';document.body.appendChild(u);requestAnimationFrame(()=>requestAnimationFrame(()=>{u.style.left='110%';u.style.top='20%'}));setTimeout(()=>u.remove(),2600)}}
 // Every so often a file sent from the phone gets beamed up by a tiny UFO
@@ -1094,6 +1098,13 @@ $('ghSave').onclick=async()=>{if(!GHD)return;document.querySelectorAll('[data-gi
  ghDraw(true);$('ghr').textContent='Saved · tell Google "sincronizá mis dispositivos"';
  try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();const r=await fetch(S.cfg.ib+'/gh-devices?k='+encodeURIComponent(IBK),{method:'POST',body:JSON.stringify(GHD)});if(!r.ok)throw new Error('Cloud inbox answered '+r.status);const j=await r.json();GHD=j.devices;ghDraw(j.linked)}catch(e){$('ghr').textContent=e.message}};
 document.querySelectorAll('nav [data-t=set]').forEach(b=>b.addEventListener('click',ghLoad));
+/* v1.26.2: Android turns a slow tap into a long press and drops the click: press the button anyway, once */
+(()=>{let p=null,last=0;const C='.btn,button,.seg button';
+ addEventListener('click',()=>{last=Date.now()},true);
+ addEventListener('pointerdown',e=>{const b=e.isPrimary&&e.pointerType==='touch'&&e.target.closest&&e.target.closest(C);p=b?{b,x:e.clientX,y:e.clientY,t:Date.now()}:null},true);
+ addEventListener('pointercancel',()=>{p=null},true);
+ addEventListener('contextmenu',e=>{if(p&&p.b.contains(e.target))e.preventDefault()},true);
+ addEventListener('pointerup',e=>{const q=p;p=null;if(!q||Date.now()-q.t<400||Math.abs(e.clientX-q.x)+Math.abs(e.clientY-q.y)>16)return;const up=Date.now();setTimeout(()=>{if(last<up&&q.b.isConnected&&!q.b.disabled)q.b.click()},90)},true)})();
 </script>
 </body>
 </html>
