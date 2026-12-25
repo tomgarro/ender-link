@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.27.2">
+<meta name="app-version" content="1.29.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://*.workers.dev https://ntfy.sh https://tomgarro.github.io">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://*.workers.dev wss://*.workers.dev https://tomgarro.github.io">
 <title>Ender Link</title>
 <link rel="icon" href="icon-192.png">
 <style>
@@ -234,7 +234,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
    <div class="meta">
     <div class="file" id="file">Waiting for the printer</div>
     <div id="spl" class="pill" style="align-self:flex-start;cursor:pointer"><i class="dot" id="splc"></i><span id="splt">No spool set — add one in Tools</span></div>
-    <div class="kv"><div><b class="num" id="eta">—</b><span>Done at</span></div><div><b class="num" id="left">—</b><span>Time left</span></div><div><b class="num" id="el">—</b><span>Elapsed</span></div><div><b class="num" id="cost">—</b><span id="costl">Energy</span></div></div>
+    <div class="kv"><div><b class="num" id="eta">—</b><span>Done at</span></div><div><b class="num" id="left">—</b><span id="leftl">Time left</span></div><div><b class="num" id="el">—</b><span>Elapsed</span></div><div><b class="num" id="cost">—</b><span id="costl">Energy</span></div></div>
     <div class="empty" id="empty">Nothing printing. Start one from the printer, or <a href="#" id="demoA" style="color:var(--tx)">watch a demo print</a>.</div>
    </div>
   </div>
@@ -366,7 +366,7 @@ M27 S10 ; report SD progress every 10 s</pre>
   <p style="color:var(--mu);margin:0 0 8px">How fast the phone, the tablet and Google Home hear from the printer. Each switch saves at once.</p>
   <div class="sw">Instant sync (every 1–2 s while you watch, check-in every 5 s otherwise)<input type="checkbox" data-x="1" data-n="Instant sync"></div>
   <div class="sw">Urgent phone notifications (they arrive with the phone asleep)<input type="checkbox" data-x="2" data-n="Urgent notifications"></div>
-  <div class="sw">Live channel: commands, Google Home and opening the app reach the printer at once (signed, through ntfy.sh)<input type="checkbox" data-x="4" data-n="Live channel"></div>
+  <div class="sw">Live channel: commands, Google Home and opening the app reach the printer at once (signed, through your own Cloudflare Worker)<input type="checkbox" data-x="4" data-n="Live channel"></div>
   <div id="conInfo" style="color:var(--mu);font-size:12px;margin-top:6px"></div></div>
  <div class="card"><h3>Printer</h3>
   <label>Name</label><input id="s_name">
@@ -402,7 +402,7 @@ M27 S10 ; report SD progress every 10 s</pre>
   <div class="sw">Resume after a power cut (needs the Ender-3 Link Marlin, from v1.25)<input type="checkbox" data-x="64" data-n="Resume after a power cut"></div>
   <div id="plrI" style="color:var(--mu);font-size:12px;margin:-2px 0 8px"></div>
   <div class="sw">Scheduled preheat (clock button in Control)<input type="checkbox" data-x="128" data-n="Scheduled preheat"></div>
-  <div class="sw">Smart time left (learns how your prints compare with the slicer's estimate)<input type="checkbox" data-x="16" data-n="Smart time left"></div>
+  <div class="sw">Smart time left (learns from every print and from the pace of this one)<input type="checkbox" data-x="16" data-n="Smart time left"></div>
   <div id="etaI" style="color:var(--mu);font-size:12px;margin:-2px 0 8px"></div>
   <div class="sw">Turn the printer off when bed and hotend are cool (Smart Life switch through the Cloud inbox)<input type="checkbox" id="f_off"></div>
   <label>Other switch: "off" URL (http, optional)</label><input id="s_offUrl" placeholder="http://192.168.1.50/off">
@@ -463,28 +463,41 @@ M27 S10 ; report SD progress every 10 s</pre>
  const sv=f=>f?(f.stringValue!=null?f.stringValue:f.integerValue!=null?+f.integerValue:null):null;
  let doc=null,got=0,wSent=0,inflight=null;
  const patch=(fields,extra)=>of(U(Object.keys(fields).map(f=>'&updateMask.fieldPaths='+f).join('')+'&mask.fieldPaths=t'+(extra||'')),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})});
- /* v1.21 live channel: each command and "someone is watching" also goes to an ntfy.sh topic named after the key, signed
-    with it (HMAC-SHA256); the printer keeps that stream open and acts at once. The relay write stays as the fallback. */
+ /* v1.29 live channel: a WebSocket to our own Worker (kit/ender-live), where the printer keeps another one open. Commands go
+    and answers and the state come back at once, everything signed with the key (HMAC-SHA256). The relay (Firestore) is the
+    spare path: used while the channel is closed, the printer is not in it, or an answer does not come in 1.5 s. */
  const te=new TextEncoder();let hk=null,topic=null;
  const hm=async(m,n)=>{if(!hk)hk=await crypto.subtle.importKey('raw',te.encode(k),{name:'HMAC',hash:'SHA-256'},false,['sign']);return [...new Uint8Array(await crypto.subtle.sign('HMAC',hk,te.encode(m)))].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,n)};
- let liveOff=0;/* v1.26.3: ntfy.sh may refuse (it allows 250 messages a day): stop asking for an hour, the relay does the job */
- const live=async pl=>{try{if(!k||Date.now()<liveOff||!(window.crypto&&crypto.subtle))return;if(!topic)topic='el'+await hm('ender-live-topic',22);const r=await of('https://ntfy.sh/'+topic,{method:'POST',body:(await hm(pl,32))+' '+pl});if(!r.ok)liveOff=Date.now()+36e5}catch(e){liveOff=Date.now()+36e5}};
- R.live=live;R.hm=hm;
- const beat=()=>{if(document.hidden||Date.now()-wSent<30000)return;if(!wSent)live('w|'+Date.now());wSent=Date.now();patch({w:{integerValue:String(Date.now())}}).catch(()=>{})};
+ const WS='wss://ender-live.tomas-garro-95.workers.dev/c/',waits={};let ws=null,wsUp=false,there=false,wsTry=0,wsT=0,lvAt=0,lvMs=0,wBeat=0;
+ const wsOpen=async()=>{clearTimeout(wsT);if(!k||ws||document.hidden||!window.WebSocket||!(window.crypto&&crypto.subtle))return;
+  if(!topic)topic='el'+await hm('ender-live-topic',22);if(ws)return;const w=ws=new WebSocket(WS+topic);
+  const end=()=>{if(ws!==w)return;ws=null;wsUp=there=false;R.up=false;wsT=setTimeout(wsOpen,Math.min(120000,1000*Math.pow(2,wsTry++)))};
+  w.onopen=()=>{wsUp=true;wsTry=0;wsBeat(true)};w.onclose=end;w.onerror=()=>{try{w.close()}catch(e){}end()};
+  w.onmessage=async e=>{const m=String(e.data),c=m[0];
+   if(m==='pong')return;if(c==='P'){const t=m[1]==='1';if(t&&!there)setTimeout(()=>wsBeat(true),0);there=t;R.up=t;return}
+   if(c!=='S'&&c!=='R')return;const pl=m.slice(34);if(m[33]!==' '||await hm(pl,32)!==m.slice(1,33))return;const b=pl.indexOf('|'),ms=+pl.slice(0,b),x=pl.slice(b+1);
+   if(c==='R'){const p=x.split('|'),f=waits[p[0]];if(f){delete waits[p[0]];f(p)}return}
+   if(!(ms>lvMs))return;lvMs=ms;lvAt=Date.now();there=R.up=true;doc=Object.assign({},doc||JSON.parse(ls(LD)||'{}'),{s:x,t:Date.now()});R.offline=false;if(R.onstate)R.onstate()}};
+ const wsSend=async pl=>{if(!wsUp||!there)return false;try{ws.send((await hm(pl,32))+' '+pl);return true}catch(e){return false}};
+ const wsBeat=async now=>{if(!wsUp||document.hidden||(!now&&Date.now()-wBeat<30000))return;wBeat=Date.now();try{ws.send('ping')}catch(e){}wsSend('w|'+Date.now())};
+ const liveNow=()=>wsUp&&there&&Date.now()-lvAt<9000;   /* the state is coming by the channel */
+ setInterval(()=>{if(wsUp&&!document.hidden)wsBeat()},5000);
+ R.hm=hm;
+ const beat=()=>{if(document.hidden||liveNow()||Date.now()-wSent<30000)return;wSent=Date.now();patch({w:{integerValue:String(Date.now())}}).catch(()=>{})};
  async function load(force){
   if(!k)throw new Error('not linked');beat();
-  if(!force&&doc&&Date.now()-got<900)return doc;if(inflight)return inflight;
+  if(!force&&doc&&got&&Date.now()-got<900)return doc;const lvOk=!force&&doc&&liveNow();if(lvOk&&(inflight||Date.now()-got<20000))return doc;if(inflight)return inflight;
   inflight=(async()=>{const r=await of(U(['s','t','tp','h','sp','r'].map(f=>'&mask.fieldPaths='+f).join('')),{cache:'no-store'});
    if(r.status===404)throw new Error('waiting');if(!r.ok)throw new Error('http '+r.status);
-   const f=(await r.json()).fields||{};doc={s:sv(f.s),t:sv(f.t)||0,tp:sv(f.tp),h:sv(f.h),sp:sv(f.sp),r:sv(f.r)};got=Date.now();R.offline=false;
+   const f=(await r.json()).fields||{};const lv=liveNow()&&doc;doc={s:lv?doc.s:sv(f.s),t:lv?doc.t:sv(f.t)||0,tp:sv(f.tp),h:sv(f.h),sp:sv(f.sp),r:sv(f.r)};got=Date.now();R.offline=false;
    ls(LD,JSON.stringify(doc));return doc})();
-  try{return await inflight}finally{inflight=null}}
+  const done=inflight.finally(()=>{inflight=null});if(lvOk){done.catch(()=>{});return doc}return done}
  const J=(o,st)=>new Response(typeof o==='string'?o:JSON.stringify(o),{status:st||200,headers:{'Content-Type':'application/json'}});
  const T=t=>new Response(t,{status:200,headers:{'Content-Type':'text/plain'}});
  window.fetch=async function(u,o){const url=String(u&&u.url||u);if(url.charAt(0)!=='/')return of(u,o);
   const m=(o&&o.method)||'GET',path=url.split('?')[0];
   if(m==='GET'){let d,quick=0;const c0=!doc&&path==='/api/state'&&ls(LD);if(c0){try{d=JSON.parse(c0);quick=1}catch(e){}load().catch(()=>{})}/* v1.26.3: opens with the last known data (its age shows), fresh right after */
-   if(!d)try{d=await load()}catch(e){const c=ls(LD);if(!c)throw e;d=JSON.parse(c);R.offline=true}
+   if(!d)try{d=await load(!got&&path!=='/api/state')}catch(e){const c=ls(LD);if(!c)throw e;d=JSON.parse(c);R.offline=true}
    R.age=d.t?Math.max(0,Date.now()-d.t):null;
    if(path==='/api/state'){const s=JSON.parse(d.s||'null');if(!s)throw new Error('empty');if(quick)s.quick=1;if(!fdoc){try{fdoc=JSON.parse(ls('el:f')||'null')}catch(e){}}const F=fdoc||{};loadF();if(F.ib){s.cfg=s.cfg||{};s.cfg.ib=F.ib.split('|')[0]}s.remote=1;s.age=R.age;s.cached=R.offline;if(R.age>150000||R.offline)s.seen=Math.max(s.seen,Math.round(R.age/1000));return J(s)}
    if(path==='/api/temps'){let t={every:20,h:[],b:[]};try{t=JSON.parse(d.tp||'')}catch(e){}const n=Math.max(1,Math.round((t.every||2)/2)),x=a=>a.flatMap(v=>Array(n).fill(v));return J({every:2,h:x(t.h||[]).slice(-600),b:x(t.b||[]).slice(-600)})}
@@ -499,12 +512,13 @@ M27 S10 ; report SD progress every 10 s</pre>
   const kind={'/api/cmd':'cmd','/api/preset':'preset','/api/notify-test':'notify','/api/job':'job','/api/files/print':'fprint','/api/files/delete':'fdel','/api/files/refresh':'ls','/api/queue':'queue','/api/config':'cfg','/api/spools':'spool','/api/history/rename':'hren','/api/history/edit':'hed','/api/history/reprint':'hrep','/api/maint':'mnt'}[path];
   if(!kind)return new Response('Only on the home Wi-Fi',{status:403});
   const b=new URLSearchParams(o&&o.body||''),a=kind==='hed'||kind==='hrep'?(b.get('i')||'0')+'.'+(b.get('t')||'0'):kind==='hren'?b.get('i')||'0':kind==='preset'?b.get('p')||'':kind==='mnt'?b.get('i')||'0':kind==='fprint'||kind==='fdel'?b.get('n')||'':b.get('a')||'',v=kind==='job'?b.get('g')||'0':kind==='queue'?b.get('q')||'':kind==='cfg'||kind==='spool'?b.toString():kind==='hren'?encodeURIComponent(b.get('n')||''):kind==='hed'?(b.get('r')||'-')+','+encodeURIComponent(b.get('n')||''):b.get('v')||'0';
-  const id=Math.random().toString(36).slice(2,10),cs=[id,Date.now(),kind,a,v].join('|');live(cs);
+  const id=Math.random().toString(36).slice(2,10),cs=[id,Date.now(),kind,a,v].join('|');
+  {const an=new Promise(r=>{waits[id]=r;setTimeout(()=>r(null),1500)});if(await wsSend(cs)){const p=await an;if(p)return new Response(p.slice(2).join('|'),{status:+p[1]||200})}delete waits[id]}   /* no answer: the relay carries the same command, the printer never runs it twice */
   const w=await patch({c:{stringValue:cs},w:{integerValue:String(Date.now())}});wSent=Date.now();
   if(!w.ok)return new Response('Could not reach the relay',{status:503});
-  for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,i<10?600:1200));try{const d=await load(true);const ln=(d.r||'').split('\n').find(l=>l.indexOf(id+'|')===0);if(ln){const p=ln.split('|');return new Response(p.slice(2).join('|'),{status:+p[1]||200})}}catch(e){}}
+  for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,i<20?350:1200));try{const d=await load(true);const ln=(d.r||'').split('\n').find(l=>l.indexOf(id+'|')===0);if(ln){const p=ln.split('|');return new Response(p.slice(2).join('|'),{status:+p[1]||200})}}catch(e){}}
   return new Response('Sent. Waiting for the printer to confirm…',{status:202})};
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){wSent=0;beat()}});
+ let hidT=0;document.addEventListener('visibilitychange',()=>{clearTimeout(hidT);if(document.hidden)hidT=setTimeout(()=>{if(ws){const w=ws;ws=null;wsUp=there=false;w.close()}},20000);else{wSent=0;wsTry=0;if(ws)wsBeat(true);else wsOpen();beat()}});wsOpen();
  if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 })();
 </script>
@@ -521,6 +535,8 @@ const post=(u,d)=>fetch(u,{method:'POST',body:new URLSearchParams(d||{})});
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(tab==='live')setTimeout(kick,30);document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('act',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('act',s.id===tab));if(tab==='hist')loadHist();if(tab==='files')loadFiles();if(tab==='live')draw()});
 const LBL={offline:'Offline',idle:'Idle',heating:'Heating',printing:'Printing',done:'Finished',failed:'Stopped'};
 function avg(k){const v=hist.filter(x=>x[k]>0&&x.r==='ok').map(x=>x[k]);return v.length?v.reduce((a,b)=>a+b)/v.length:0}
+/* where the time left comes from (v1.28) */
+const LSRC={same:'as last time',slicer:'from the slicer',history:'from past prints',pace:'at this pace'};
 function render(){if(S){art(S);pwrUI(S)}
  if(!S)return;titles();const s=S,live=s.st==='printing'||s.st==='heating';
  $('pname').textContent=s.name;const fresh=s.seen<15;
@@ -536,7 +552,8 @@ function render(){if(S){art(S);pwrUI(S)}
  $('file').textContent=s.file||(live?'Print in progress':s.st==='done'?'Last print':'Waiting for the printer');
  $('empty').style.display=live||s.st==='done'?'none':'block';
  $('el').textContent=s.el?fmt(s.el):'—';
- const pe=s.bp>1?s.bp:p;if(s.st==='printing'&&(s.left>=0||pe>1&&pe<100)){const left=s.left>=0?s.left:s.el*(100-pe)/pe;eggEta(s,left);$('left').textContent=fmt(left);cdCheck(left);$('eta').textContent=new Date(Date.now()+left*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
+ const pe=s.bp>1?s.bp:p;const wt=s.st==='printing'&&s.lsrc==='wait'&&s.left<0&&((s.cfg.f2==null?4294967295:s.cfg.f2)>>>0)&16;$('leftl').textContent='Time left'+(s.st==='printing'&&s.left>=0&&LSRC[s.lsrc]?' · '+LSRC[s.lsrc]:'');
+ if(wt){$('left').textContent='Learning…';$('eta').textContent='—'}else if(s.st==='printing'&&(s.left>=0||pe>1&&pe<100)){const left=s.left>=0?s.left:s.el*(100-pe)/pe;eggEta(s,left);$('left').textContent=fmt(left);cdCheck(left);$('eta').textContent=new Date(Date.now()+left*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
  else{$('left').textContent=s.st==='done'?'Done':'—';$('eta').textContent='—'}
  if(window.TomStatus){const pr=s.st==='printing'||s.st==='heating',T=(s.h||0).toFixed(0)+'° / '+(s.b||0).toFixed(0)+'°';TomStatus.set(pr?[['',$('pct').textContent+(s.pct>=99&&LS.get('noegg')!=='1'?' ✦':'')],['Left',$('left').textContent],['',T]]:[['',LBL[s.st]||''],['',T]])}
  const kwh=s.cfg.watts*s.el/3.6e6;$('costl').textContent=s.cfg.price>0?'Energy cost':'Energy';$('cost').textContent=s.el?(s.cfg.price>0?'$'+(kwh*s.cfg.price).toFixed(kwh*s.cfg.price<10?2:0):kwh.toFixed(2)+' kWh'):'—';
@@ -634,14 +651,25 @@ function draw(){const c=$('chart'),r=c.parentNode.getBoundingClientRect(),dp=dev
  const line=(a,col)=>{if(a.length<2)return;x.beginPath();a.forEach((v,i)=>{const px=30+(W-30)*i/(600-1)+(W-30)*(600-a.length)/599,py=H-v/10/mx*H;i?x.lineTo(px,py):x.moveTo(px,py)});x.strokeStyle=col;x.lineWidth=2;x.stroke()};
  line(T.b,'#7fb3ff');line(T.h,'#f2a65a');
  if(S&&S.ht){const y=H-S.ht/mx*H;x.setLineDash([4,5]);x.strokeStyle='#f2a65a55';x.beginPath();x.moveTo(30,y);x.lineTo(W,y);x.stroke();x.setLineDash([])}}
-async function poll(){try{const r=await fetch('/api/state',{cache:'no-store'});S=await r.json();fails=0;$('banner').style.display='none';render();if(S.remote)rmtPill();
+/* v1.29: one chain of requests only (each return to the page used to start another), none may hang for more than 6 s, and what
+   was just asked shows at once: OPT keeps it on screen until the printer reports it (or 8 s pass) */
+let pT=0,pBusy=false;const OPT={};
+function optSet(o){for(const k in o)OPT[k]={v:o[k],t:Date.now()+8000};if(S){optApply();render()}}
+function optApply(){for(const k in OPT){if(Date.now()>OPT[k].t||S[k]===OPT[k].v)delete OPT[k];else S[k]=OPT[k].v}}
+function optUndo(o){for(const k in o)delete OPT[k];pollNow()}
+function pollNow(){if(pBusy)return;clearTimeout(pT);poll()}
+async function getState(){if(window.REMOTE)return fetch('/api/state',{cache:'no-store'});const a=new AbortController(),k=setTimeout(()=>a.abort(),6000);try{const r=await fetch('/api/state',{cache:'no-store',signal:a.signal});const t=await r.text();return new Response(t,{status:r.status})}finally{clearTimeout(k)}}
+async function poll(){pBusy=true;try{const r=await getState();const n=await r.json();S=n;optApply();fails=0;if(!window.REMOTE&&(!poll.k||Date.now()-poll.k>30000)){poll.k=Date.now();LS.set('c:state',JSON.stringify(Object.assign({},S,{cfg:Object.assign({},S.cfg,{ck:'',topic:''})})))}$('banner').style.display='none';render();if(S.remote)rmtPill();
  T.h.push(Math.round(S.h*10));T.b.push(Math.round(S.b*10));if(T.h.length>600){T.h.shift();T.b.shift()}if(tab==='live')draw()}
- catch(e){if(++fails>2){if(window.REMOTE)$('banner').textContent=REMOTE.key?'Waiting for the printer to come online… (it checks in every few seconds)':'Not linked yet';$('banner').style.display='block'}}setTimeout(poll,pollGap())}
+ catch(e){if(++fails>2){if(window.REMOTE)$('banner').textContent=REMOTE.key?'Waiting for the printer to come online… (it checks in every few seconds)':'Not linked yet';$('banner').style.display='block'}}pBusy=false;clearTimeout(pT);pT=setTimeout(poll,pollGap())}
+if(window.REMOTE)REMOTE.onstate=()=>{if(!document.hidden)pollNow()};
 /* v1.20: 1 s while it prints or heats (1.2 s from outside home), slower idle, and almost nothing while the page is hidden (cloud quota) */
 function pollGap(){if(S&&S.quick){S.quick=0;return 60}const busy=S&&(S.st==='printing'||S.st==='heating'||S.paused);if(window.REMOTE&&document.hidden)return 15000;return window.REMOTE?(busy?1200:2000):(busy?1000:1500)}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.REMOTE)setTimeout(poll,50)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(pollNow,20)});
 async function temps(){try{T=await (await fetch('/api/temps')).json();draw()}catch(e){}}
-async function loadHist(){try{hist=await (await fetch('/api/history')).json()}catch(e){hist=[]}const L=$('hlist');L.innerHTML='';
+/* v1.29: lists open with what they showed last and refresh behind */
+async function loadHist(){if(!hist.length){try{hist=JSON.parse(LS.get('c:hist')||'[]')}catch(e){hist=[]}if(hist.length)drawHist()}try{hist=await (await fetch('/api/history')).json();LS.set('c:hist',JSON.stringify(hist))}catch(e){}drawHist()}
+function drawHist(){const L=$('hlist');L.innerHTML='';
  if(!hist.length){L.innerHTML='<div class="card" style="color:var(--mu)">No prints yet. Finished prints land here with time, heat-up and energy.</div>';return}
  hist.forEach(h=>{const r=document.createElement('div');r.className='row';const ok=h.r==='ok';
   r.innerHTML='<span class="grade" style="background:'+(ok?'#5bbf7a':'#ef5b5b')+'">'+(ok?'✓':'!')+'</span><div class="n"></div><small class="num"></small><small class="num"></small>';
@@ -682,14 +710,16 @@ document.querySelector('[data-t=set]').addEventListener('click',fill);document.q
 const b1=x=>x?'1':'0';
 /* v1.20: switches of the second set (cfg.f2 bit mask): every one saves on its own, the change shows at once (standard 8) */
 function xFill(){if(!S||!S.cfg)return;const f=(S.cfg.f2==null?4294967295:S.cfg.f2)>>>0;document.querySelectorAll('input[data-x]').forEach(i=>{i.checked=!!(f&+i.dataset.x)});conInfo()}
-function etaInfo(){const e=$('etaI');if(!e||!S||S.kfn==null)return;const d=Math.round((S.kf-1)*100);
- e.textContent=S.kfn?'Learnt from '+S.kfn+' print'+(S.kfn>1?'s':'')+': they take '+(Math.abs(d)<3?'about what the slicer says':Math.abs(d)+'% '+(d>0?'longer':'less')+' than the slicer says'):'Learns from the next print sent through Ender Link'}
+function etaInfo(){const e=$('etaI');if(!e||!S||S.kfn==null)return;const d=Math.round((S.kf-1)*100),t=[];
+ if(S.tln)t.push('Learnt from '+S.tln+' print'+(S.tln>1?'s':'')+'; it adjusts with each one and while it prints');
+ if(S.kfn)t.push((S.tln?'Files':'Learnt from '+S.kfn+' print'+(S.kfn>1?'s':'')+': files')+' with a slicer estimate take '+(Math.abs(d)<3?'about what the slicer says':Math.abs(d)+'% '+(d>0?'longer':'less')+' than the slicer says'));
+ e.textContent=t.length?t.join('. '):'Learns from the next print that ends fine'}
 /* v1.26 scheduled preheat: kept by the cloud inbox Worker (cron every minute), so it works with the printer off and the
    Smart Life switch. At home the ESP32 asks the Worker for us; from outside, the page asks it directly. */
 let SCH=null,schAt=0,schSel='PLA',schPend=0;
 const schOn=()=>!!(S&&S.cfg&&S.cfg.ib&&(((S.cfg.f2==null?4294967295:S.cfg.f2)>>>0)&128));
 async function schApi(m,q){q=q||'';if(window.REMOTE){if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();return fetch(S.cfg.ib+'/sched'+q+(q?'&':'?')+'k='+encodeURIComponent(IBK),{method:m})}return fetch('/api/sched'+q,{method:m})}
-async function schLoad(){if(!schOn())return;try{const j=await (await schApi('GET')).json();SCH=j.sched||null;schAt=Date.now();schUI()}catch(e){}}
+async function schLoad(n){if(!schOn())return;try{const j=await (await schApi('GET')).json();if(j.wait){if((n||0)<5)setTimeout(()=>schLoad((n||0)+1),1500);return}SCH=j.sched||null;schAt=Date.now();schUI()}catch(e){}}
 const hm2=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 function schUI(){const b=$('schB'),p=$('schP');if(!b)return;const on=schOn();b.style.display=on?'':'none';if(on&&Date.now()-schAt>300000&&tab==='live'&&!document.hidden){schAt=Date.now();schLoad()}
  const v=on&&SCH&&SCH.at>Date.now()-60000?SCH:null;p.style.display=v?'':'none';if(v)p.textContent='Scheduled: preheat '+(v.p==='last'?(S.lp||'last preset'):v.p)+' at '+hm2(v.at)+(new Date(v.at).toDateString()!==new Date().toDateString()?' tomorrow':'')}
@@ -721,7 +751,7 @@ async function mntDo(i){if(!confirm(MNT[i][0]+': done?'))return;mntPend[i]=1;mnt
 function eggEta(s,left){const k='eta10';if(s.pct>=10&&s.pct<12&&s.file&&!LS.get(k+':'+s.file))LS.set(k+':'+s.file,String(Date.now()+left*1000))}
 function conInfo(){const e=$('conInfo');if(!e||!S)return;const n=S.pn,pr=S.pr,a=[];
  a.push(n>0?'Last phone notification reached '+n+' phone'+(n>1?'s':''):n===0?'No phone gets notifications yet: open Ender Link on the phone and turn them on (Settings → This phone)':pr<0?'Phone notifications: waiting for memory or connection, they retry by themselves':'');
- if(S.fw)a.push(S.fw+' cloud writes today (free plan: 20,000)');if(S.live!=null)a.push('Live channel: '+(S.live?'connected':'connecting…'));e.textContent=a.filter(Boolean).join(' · ')}
+ if(S.fw)a.push(S.fw+' cloud writes today (free plan: 20,000)');if(S.live!=null)a.push('Live channel: '+(S.live?'connected':'connecting…')+(window.REMOTE&&REMOTE.up?' on both ends':''));e.textContent=a.filter(Boolean).join(' · ')}
 document.querySelectorAll('input[data-x]').forEach(i=>i.onchange=async()=>{const bit=+i.dataset.x,old=(S.cfg.f2==null?4294967295:S.cfg.f2)>>>0,nf=((old&~bit)|(i.checked?bit:0))>>>0;S.cfg.f2=nf;
  try{const r=await post('/api/config',{f2:nf});if(!r.ok)throw await r.text();toast((i.dataset.n||i.parentNode.firstChild.textContent.replace(/\s*\(.*$/,''))+(i.checked?': on':': off'))}catch(e){S.cfg.f2=old;i.checked=!!(old&bit);toast('Not saved: '+String(e).slice(0,60))}});
 $('s_fast').onchange=async()=>{const r=await post('/api/config',{fast:b1($('s_fast').checked)});if(r.ok){S=await r.json();toast($('s_fast').checked?'Fast upload on':'Fast upload off')}};
@@ -1010,7 +1040,7 @@ document.querySelector('[data-t=v3d]').addEventListener('click',()=>setTimeout(g
 let SP={a:'',s:[]},spRem=0;
 const dens={PLA:1.24,'PLA+':1.24,'Silk PLA':1.24,PETG:1.27,TPU:1.21,ABS:1.04,ASA:1.07};
 const gToM=(g,t)=>g/(dens[t]||1.24)/(Math.PI*0.0875*0.0875*100);
-async function loadSp(){try{const j=await (await fetch('/api/spools')).json();SP=j.data&&j.data.s?j.data:{a:'',s:[]};spRem=j.rem;const a=SP.s.find(x=>x.id===SP.a);if(a)a.rem=spRem;drawSp()}catch(e){}}
+async function loadSp(){if(!SP.s.length){try{const c=JSON.parse(LS.get('c:sp')||'null');if(c&&c.data&&c.data.s){SP=c.data;spRem=c.rem;drawSp()}}catch(e){}}try{const j=await (await fetch('/api/spools')).json();LS.set('c:sp',JSON.stringify(j));SP=j.data&&j.data.s?j.data:{a:'',s:[]};spRem=j.rem;const a=SP.s.find(x=>x.id===SP.a);if(a)a.rem=spRem;drawSp()}catch(e){}}
 async function saveSp(extra){const a=SP.s.find(x=>x.id===SP.a);try{const r=await post('/api/spools',Object.assign({list:JSON.stringify(SP),name:a?a.n+' '+a.t:'',rem:a?a.rem:0},extra||{}));if(!r.ok)throw await r.text()}catch(e){toast('Spool not saved: '+String(e).slice(0,80));return false}return true}
 function drawSp(){const L=$('slist');L.innerHTML='';if(!SP.s.length){L.innerHTML='<div style="color:var(--mu)">No spools yet. Add the one on the printer.</div>'}
  SP.s.forEach(x=>{const r=document.createElement('div');r.className='row';r.style.gridTemplateColumns='28px 1fr auto auto';const on=x.id===SP.a,pc=Math.max(0,Math.min(100,x.rem/x.w*100));
@@ -1055,10 +1085,12 @@ addEventListener('pointerdown',()=>{try{if(!AC)AC=new (window.AudioContext||wind
 function beep(){if(LS.get('sound')==='0'||!AC)return;try{[0,.25].forEach(d=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.setValueAtTime(.18,AC.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d+.2);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.22)})}catch(e){}}
 const ctlRes=t=>toast(t);
 async function cmd(a,v){if(S&&!S.cfg.tx){ctlRes('Sending is off. Turn it on in Settings → Printer (pin 2 → GPIO7 wired).');return false}
- try{const r=await post('/api/cmd',{a,v:v===undefined?0:v});const t=await r.text();ctlRes(r.ok?(/^Queued/.test(t)?t:'✓ Sent'):t);return r.ok}catch(e){ctlRes('No answer from Ender Link');return false}}
+ const o=a==='pause'?{paused:true}:a==='resume'?{paused:false}:a==='hot'?{ht:+v}:a==='bed'?{bt:+v}:{},t0=performance.now();optSet(o);
+ try{const r=await post('/api/cmd',{a,v:v===undefined?0:v});const t=await r.text();if(!r.ok)optUndo(o);ctlRes(r.ok?(/^Queued/.test(t)?t:'✓ Sent'+zap(t0)):t);return r.ok}catch(e){optUndo(o);ctlRes('No answer from Ender Link');return false}}
+const zap=t0=>window.REMOTE&&performance.now()-t0<200&&LS.get('noegg')!=='1'?' ⚡':'';/* egg: docs/EASTER_EGGS.md */
 $('pwrB').onclick=()=>{if(S)power(pOff(S))};
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a==='cancel'&&!confirm('Cancel this print? Heaters turn off.'))return;cmd(a)});
-document.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(S&&!S.cfg.tx)return ctlRes('Sending is off (Settings → Printer).');if(S){S.lp=b.dataset.p;titles()}const r=await post('/api/preset',{p:b.dataset.p});const t=await r.text();ctlRes(r.ok?(/^Queued/.test(t)?t:'✓ '+b.dataset.p+' heating'):t)});
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(S&&!S.cfg.tx)return ctlRes('Sending is off (Settings → Printer).');let o={};if(S){S.lp=b.dataset.p;titles();const i={PLA:0,PETG:2,ABS:4}[S.lp];if(S.pre)o={ht:+S.pre[i],bt:+S.pre[i+1]};optSet(o)}const r=await post('/api/preset',{p:b.dataset.p});const t=await r.text();if(!r.ok)optUndo(o);ctlRes(r.ok?(/^Queued/.test(t)?t:'✓ '+b.dataset.p+' heating'):t)});
 /* Sliders follow the printer's real targets unless you are touching them */
 let drag=0;
 const sl=(id,out,send,lbl)=>{const e=$(id);e.oninput=()=>{drag=Date.now();$(out).textContent=lbl(+e.value)};e.onchange=()=>{drag=Date.now();send(+e.value)}};
@@ -1103,6 +1135,7 @@ async function cacheFind(size){try{const d=await DBP();return await new Promise(
 let triedSz=0;
 setInterval(async()=>{if(!S||!S.fsz||triedSz===S.fsz||(S.st!=='printing'&&S.st!=='heating'))return;if(G.seg&&G.size===S.fsz)return;triedSz=S.fsz;const f=await cacheFind(S.fsz);
  if(f){parseG(f.text,f.name,true);$('ginfo').textContent='Following '+f.name+' (opened on this device before)'}else if(!G.seg)$('ginfo').textContent='Printing '+S.file+'. Open its .gcode here once and next time it loads by itself.'},3000);
+if(!window.REMOTE)try{const c=JSON.parse(LS.get('c:state')||'null');if(c&&c.cfg){S=c;render();lastSt='';$('wifi').textContent='Connecting…'}}catch(e){S=null}/* v1.29: the page opens with what it showed last */
 poll();temps();loadHist();logs();loadSp();setInterval(temps,60000);
 /* ---- v1.4: remote access ---- */
 const RURL='https://tomgarro.github.io/ender-link/';
