@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.26.3">
+<meta name="app-version" content="1.27.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -111,7 +111,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
 .fc .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small{color:var(--mu);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small.mt{white-space:normal}.fc .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.fc .btn{margin:0;min-height:44px;padding:0 12px}.fc.off .acts{opacity:.4}
 .dlbar{clear:both;position:relative;height:8px;border-radius:4px;background:#222;margin:12px 0 6px}.dlbar i{display:block;height:100%;border-radius:4px;background:#bbb;transition:width .8s}.dlbar.fast i{background:linear-gradient(90deg,#666,#fff)}.dlbar b{position:absolute;top:-13px;margin-left:-11px;font-size:16px;transition:left .8s;font-weight:normal}
 .btn.lp{box-shadow:inset 0 -2px 0 #e8e8ea}
-.mrow{display:grid;grid-template-columns:1fr minmax(80px,30%) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}.mrow:first-child{border-top:0}.mrow .mt2{min-width:0}.mrow .mt2 b{display:block;font-weight:600}.mrow .mt2 small{color:var(--mu)}.mrow .bar{margin:0}.mrow.due b{color:var(--hot)}@media(max-width:520px){.mrow{grid-template-columns:1fr auto}.mrow .bar{grid-column:1/-1;grid-row:2}}.plrc{border-color:var(--hot);flex-shrink:0}body.plron #live .chartc{display:none}.plrc h3{color:var(--hot)}.sch3{grid-template-columns:1fr 1fr 1fr}.sch3 button.on{background:#33240f;border-color:var(--hot);color:#ffd9ae}html,body{overscroll-behavior:none}</style>
+.mrow{display:grid;grid-template-columns:1fr minmax(80px,30%) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}.mrow:first-child{border-top:0}.mrow .mt2{min-width:0}.mrow .mt2 b{display:block;font-weight:600}.mrow .mt2 small{color:var(--mu)}.mrow .bar{margin:0}.mrow.due b{color:var(--hot)}@media(max-width:520px){.mrow{grid-template-columns:1fr auto}.mrow .bar{grid-column:1/-1;grid-row:2}}.plrc{border-color:var(--hot);flex-shrink:0}body.plron #live .chartc{display:none}.plrc h3{color:var(--hot)}.sch3{grid-template-columns:1fr 1fr 1fr}.sch3 button.on{background:#33240f;border-color:var(--hot);color:#ffd9ae}html,body{overscroll-behavior:none}@media(max-width:640px){.sprow{grid-template-columns:28px 1fr auto!important}.sprow small{white-space:nowrap}.sprow>span:last-child{grid-column:1/-1;flex-wrap:wrap}}</style>
 <script>/*tom-status:begin*/
 /* tom-status.js · kit piece · Tom's apps (standard #21)
    Full screen only: a thin bar with the clock, the device battery and 1-3 key facts of the app.
@@ -291,7 +291,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
 <section id="tools"><div class="scroll"><div class="two">
  <div class="card" style="grid-column:1/-1"><h3>Spools</h3>
   <div id="slist" class="list" style="max-height:none"></div>
-  <details style="margin-top:12px"><summary style="cursor:pointer;color:var(--mu);min-height:44px;display:flex;align-items:center">+ New spool</summary>
+  <details id="n_box" style="margin-top:12px"><summary style="cursor:pointer;color:var(--mu);min-height:44px;display:flex;align-items:center">+ New spool</summary><div id="n_dup" style="display:none;color:var(--mu);font-size:13px"></div>
    <div class="two" style="gap:10px">
     <div><label>Brand / name</label><input id="n_n" placeholder="e.g. Grilon3 Black"></div>
     <div><label>Type</label><select id="n_t"><option>PLA</option><option>PLA+</option><option>PETG</option><option>TPU</option><option>ABS</option><option>ASA</option><option>Silk PLA</option></select></div>
@@ -299,9 +299,10 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
     <div><label>Net filament (g)</label><input id="n_w" type="number" value="1000" inputmode="decimal"></div>
     <div><label>Empty spool (g)</label><input id="n_e" type="number" value="180" inputmode="decimal"></div>
     <div><label>Price (optional)</label><input id="n_p" type="number" inputmode="decimal"></div>
-   </div><span class="btn" id="n_add">Add and use it</span></details>
+   </div><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn" id="n_add">Add and use it</span><span class="btn g" id="n_only">Add only</span></div></details>
+  <div id="spj" style="display:none;margin-top:12px"><div id="spjt"></div><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="spjg" type="number" min="1" inputmode="decimal" placeholder="Weight from the slicer (g)" style="flex:1;min-width:0;max-width:240px"><span class="btn g" id="spjb" style="margin:0">Set</span></div></div>
   <label>When I don't know a print's weight, assume (g per hour)</label><input id="s_gph" type="number" step="0.5" inputmode="decimal" style="max-width:200px">
-  <div style="color:var(--mu);font-size:13px;margin-top:8px">Exact weight comes from the 3D tab: open the print's .gcode and Ender Link knows how many grams it needs.</div>
+  <div style="color:var(--mu);font-size:13px;margin-top:8px">The weight is exact for files sent through Ender Link (cloud inbox, slicer or Tools). For a file copied to the SD by hand, type the slicer's weight here while it prints, or open its .gcode in the 3D tab.</div>
  </div>
  <div class="card" style="grid-column:1/-1" id="mntc"><h3>Maintenance</h3>
   <div style="color:var(--mu);font-size:13px;margin-bottom:6px">Counted in printing hours. A notification comes when a job is due; mark it done here.</div>
@@ -1005,22 +1006,36 @@ async function saveSp(extra){const a=SP.s.find(x=>x.id===SP.a);try{const r=await
 function drawSp(){const L=$('slist');L.innerHTML='';if(!SP.s.length){L.innerHTML='<div style="color:var(--mu)">No spools yet. Add the one on the printer.</div>'}
  SP.s.forEach(x=>{const r=document.createElement('div');r.className='row';r.style.gridTemplateColumns='28px 1fr auto auto';const on=x.id===SP.a,pc=Math.max(0,Math.min(100,x.rem/x.w*100));
   r.innerHTML='<span class="grade" style="background:'+x.c+'"></span><div><div class="n"></div><div class="bar"><i style="width:'+pc+'%;background:'+x.c+'"></i></div></div><small class="num"></small><span style="display:flex;gap:6px"></span>';
-  r.children[1].firstChild.textContent=x.n+' · '+x.t+(on?'  ·  on the printer':'');r.children[2].textContent=Math.round(x.rem)+' g · '+gToM(x.rem,x.t).toFixed(0)+' m';
+  r.children[1].firstChild.textContent=x.n+' · '+x.t+(on?'  ·  on the printer':'');const left=Math.max(0,x.rem-(on?spUsed():0));r.querySelector('.bar i').style.width=Math.min(100,left/x.w*100)+'%';r.children[2].textContent=Math.round(left)+' g · '+gToM(left,x.t).toFixed(0)+' m';r.classList.add('sprow');if(on)r.id='spon';
   const B=(t,f)=>{const b=document.createElement('span');b.className='btn g';b.style.margin='0';b.style.padding='0 12px';b.textContent=t;b.onclick=f;r.children[3].appendChild(b)};
-  if(!on)B('Use',async()=>{const o=SP.s.find(y=>y.id===SP.a);if(o)o.rem=spRem;SP.a=x.id;spRem=x.rem;await saveSp();toast('Now using '+x.n);drawSp()});
-  B('Weigh',async()=>{const w=prompt('Spool weight on the scale now (g):');if(!w)return;x.rem=Math.max(0,+w-x.e);if(on)spRem=x.rem;await saveSp();toast('Updated: '+Math.round(x.rem)+' g');drawSp()});
+  if(!on)B('Use',()=>useSp(x,'Now using '+x.n));B('Duplicate',()=>dupSp(x));
+  B('Weigh',async()=>{const w=prompt('Spool weight on the scale now (g):');if(!w)return;x.rem=Math.max(0,+w-x.e);if(on)spRem=x.rem;const mid=on&&spUsed()>0;if(mid)S.fil.used=0;await saveSp(mid?{base:1}:{});toast('Updated: '+Math.round(x.rem)+' g');drawSp()});
   B('✕',async()=>{if(!confirm('Delete '+x.n+'?'))return;SP.s=SP.s.filter(y=>y!==x);if(on){SP.a='';spRem=0}await saveSp();drawSp()});L.appendChild(r)});
- if(S)$('s_gph').value=S.fil.gph}
-$('n_add').onclick=async()=>{const n=$('n_n').value.trim()||$('n_t').value;const o=SP.s.find(y=>y.id===SP.a);if(o)o.rem=spRem;
+ if(S)$('s_gph').value=S.fil.gph;spJob()}
+/* v1.27: grams the print in progress has taken from the spool on the printer (the ESP32 settles them when it ends) */
+const spUsed=()=>S&&S.st==='printing'&&S.fil&&S.fil.used>0?S.fil.used:0;
+function spJob(){const b=$('spj');if(!b||!S)return;const f=S.fil||{},on=S.st==='printing'&&!!f.name;b.style.display=on?'':'none';if(!on)return;
+ const known=f.job>0;$('spjt').textContent=f.used==null?'This print is taken off '+f.name+' when it ends.':'This print: '+(known?'':'about ')+f.used.toFixed(f.used<10?1:0)+' g so far'+(known?' of '+f.job+' g ('+(f.src==='file'?'from its G-code':'the weight you gave')+')':', guessed at '+f.gph+' g per hour')+'. It is taken off '+f.name+' when it ends.'}
+$('spjb').onclick=async()=>{const g=+$('spjg').value;if(!(g>0))return toast('Type the grams the slicer shows');const r=await post('/api/job',{g:g.toFixed(1)});if(r.ok){S.fil.job=Math.round(g);S.fil.src='set';if(S.pct>=0)S.fil.used=g*S.pct/100;$('spjg').value='';drawSp()}toast(r.ok?'This print weighs '+Math.round(g)+' g':'Not saved')};
+/* Changing spools with a print running: who pays for what is already printed? resolves 1 (old one), 0 (new one), null (closed) */
+function spAsk(o,x,u){return new Promise(res=>{const d=document.createElement('div');d.className='hed on';d.innerHTML='<div class="card" style="max-width:420px;width:100%"><h3>Changing the spool while it prints</h3><div class="q" style="margin:8px 0 4px"></div><div style="display:grid;gap:8px;margin-top:10px"></div></div>';
+ d.querySelector('.q').textContent='About '+u.toFixed(u<10?1:0)+' g are already printed. Which spool did they come from?';const end=v=>{d.remove();res(v)};
+ [['The old one: I changed it just now',1,''],['The new one: it was there all along',0,' g'],['Cancel',null,' g']].forEach(([t,v,c])=>{const b=document.createElement('span');b.className='btn'+c;b.style.margin='0';b.textContent=t;b.onclick=()=>end(v);d.firstChild.lastChild.appendChild(b)});d.onclick=e=>{if(e.target===d)end(null)};document.body.appendChild(d)})}
+async function useSp(x,msg){const o=SP.s.find(y=>y.id===SP.a&&y!==x),u=o?spUsed():0;let split=0;if(u>=.5){split=await spAsk(o,x,u);if(split===null)return false}
+ if(o)o.rem=Math.max(0,spRem-(split?u:0));if(!SP.s.includes(x))SP.s.unshift(x);SP.a=x.id;spRem=x.rem;if(S&&S.fil){S.fil.name=x.n+' '+x.t;S.fil.rem=Math.round(x.rem);if(split)S.fil.used=0}
+ drawSp();if(await saveSp(split?{base:1}:{}))toast(msg);return true}
+function dupSp(x){$('n_n').value=x.n;$('n_t').value=x.t;$('n_c').value=x.c;$('n_w').value=x.w;$('n_e').value=x.e;$('n_p').value=x.p||'';$('n_dup').textContent='A new full spool like '+x.n+' · '+x.t+'. Change what differs, then add it.';$('n_dup').style.display='';$('n_box').open=true;$('n_box').scrollIntoView({block:'center',behavior:'smooth'})}
+$('n_only').onclick=()=>addSp(false);$('n_add').onclick=()=>addSp(true);
+async function addSp(use){const n=$('n_n').value.trim()||$('n_t').value;
  const x={id:Date.now().toString(36),n,t:$('n_t').value,c:$('n_c').value,w:+$('n_w').value||1000,e:+$('n_e').value||0,p:+$('n_p').value||0,rem:+$('n_w').value||1000};
- SP.s.unshift(x);SP.a=x.id;spRem=x.rem;await saveSp();toast('Spool added and in use');drawSp()};
+ if(use){if(!await useSp(x,'Spool added and in use'))return}else{SP.s.push(x);drawSp();if(await saveSp())toast('Spool added')}$('n_box').open=false;$('n_dup').style.display='none'}
 $('s_gph').onchange=()=>post('/api/spools',{gph:$('s_gph').value});
 $('spl').onclick=()=>document.querySelector('[data-t=tools]').click();
 function spLive(){if(!S)return;const f=S.fil,a=SP.s.find(x=>x.id===SP.a);if(a&&Math.abs(a.rem-f.rem)>0.5){a.rem=f.rem;spRem=f.rem}
  if(!f.name){$('splt').textContent='No spool set — add one in Tools';$('splc').style.background='';return}
- $('splc').style.background=a?a.c:'#ececee';let t=f.name+' · '+f.rem+' g left';
+ $('splc').style.background=a?a.c:'#ececee';const left=Math.max(0,Math.round(f.rem-spUsed()));let t=f.name+' · '+(spUsed()&&!f.job?'≈':'')+left+' g left';if(tab==='tools'&&spLive.l!==left+'|'+f.job+S.st){spLive.l=left+'|'+f.job+S.st;drawSp()}
  const live=S.st==='printing'&&S.pct>0;const need=f.job>0?f.job*(live?(100-S.pct)/100:1):(live&&S.el?f.gph*S.el/3600*(100-S.pct)/S.pct:0);
- if(need>0)t+=need>f.rem?' · ⚠ short by '+Math.round(need-f.rem)+' g':' · enough ✓';$('splt').textContent=t}
+ if(need>0)t+=need>left?' · ⚠ short by '+Math.round(need-left)+' g':' · enough ✓';$('splt').textContent=t}
 document.querySelector('[data-t=tools]').addEventListener('click',loadSp);document.querySelector('[data-t=tools]').addEventListener('click',()=>setTimeout(mntDraw,30));
 addEventListener('resize',()=>{draw();kick()});
 /* ---- v1.3: printer controls, features, countdown, kiosk, G-code cache ---- */
