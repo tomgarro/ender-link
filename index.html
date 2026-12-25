@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.27.1">
+<meta name="app-version" content="1.27.2">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://*.workers.dev https://ntfy.sh">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://*.workers.dev https://ntfy.sh https://tomgarro.github.io">
 <title>Ender Link</title>
 <link rel="icon" href="icon-192.png">
 <style>
@@ -563,7 +563,16 @@ const PA={img:new Image(),ok:0,was:-1,flick:0,u:0,v:0,z:70,zp:0,egg:0,wink:0,run
 const AX=[.683,-.311],AY=[.63,.349],KZ=.8,Z0=70,NZ=[278,468],BASE=[278,524],RP=17; /* sprite px per mm; nozzle and part base at rest */
 PA.img.onload=()=>{PA.ok=1;const L=SPR.bed,c=document.createElement('canvas');c.width=L[2];c.height=L[3];const x=c.getContext('2d');
  x.drawImage(PA.img,L[0],L[1],L[2],L[3],0,0,L[2],L[3]);x.globalCompositeOperation='source-atop';x.fillStyle='#ff9a3c';x.fillRect(0,0,L[2],L[3]);PA.tb=c;kick()};
-PA.img.src='printer.webp?v='+(document.querySelector('meta[name=app-version]')||{}).content;
+const ART=/*ART*/['263b31d6',69996]/*ART*/;/* content id and size of printer.webp (tools/build_assets.py) */
+/* v1.27.2: at home the picture is kept in this browser; the first time it comes from GitHub (fast) or, without internet, from the
+   ESP32 in 4 KB pieces with retries: in one go over the printer's weak Wi-Fi it often stopped half way and never showed. */
+async function artLoad(){if(window.REMOTE){let n=0;PA.img.onerror=()=>{if(n++<8)setTimeout(()=>PA.img.src='printer.webp?v='+ART[0]+'&r='+n,1500*n)};PA.img.src='printer.webp?v='+ART[0];return}
+ const K='el:art',use=d=>{PA.img.src=d};let c=null;try{c=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}if(c&&c.v===ART[0]&&c.d)return use(c.d);
+ const get=async(u,ms)=>{const a=new AbortController(),k=setTimeout(()=>a.abort(),ms);try{const r=await fetch(u,{signal:a.signal,cache:'no-store'});if(!r.ok)throw 0;return new Uint8Array(await r.arrayBuffer())}finally{clearTimeout(k)}};
+ let b=null;try{b=await get('https://tomgarro.github.io/ender-link/printer.webp?v='+ART[0],8000);if(b.length!==ART[1])b=null}catch(e){}
+ if(!b){b=new Uint8Array(ART[1]);let o=0,bad=0;while(o<ART[1]){try{const p=await get('/printer.webp?o='+o,5000);if(!p.length||o+p.length>ART[1])throw 0;b.set(p,o);o+=p.length;bad=0}catch(e){if(++bad>8){setTimeout(artLoad,30000);return}await new Promise(r=>setTimeout(r,400*bad))}}}
+ let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));const d='data:image/webp;base64,'+btoa(s);use(d);try{localStorage.setItem(K,JSON.stringify({v:ART[0],d}))}catch(e){}}
+artLoad();
 function art(s){kick()}
 function kick(){if(!PA.run){PA.run=1;requestAnimationFrame(frame)}}
 function frame(t){PA.run=0;const s=S||{st:'offline',pct:0,h:0,b:0};const busy=paint(s,t);if(busy&&tab==='live'&&!document.hidden){PA.run=1;requestAnimationFrame(frame)}}
