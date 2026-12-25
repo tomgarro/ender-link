@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.26.2">
+<meta name="app-version" content="1.26.3">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -466,9 +466,10 @@ M27 S10 ; report SD progress every 10 s</pre>
     with it (HMAC-SHA256); the printer keeps that stream open and acts at once. The relay write stays as the fallback. */
  const te=new TextEncoder();let hk=null,topic=null;
  const hm=async(m,n)=>{if(!hk)hk=await crypto.subtle.importKey('raw',te.encode(k),{name:'HMAC',hash:'SHA-256'},false,['sign']);return [...new Uint8Array(await crypto.subtle.sign('HMAC',hk,te.encode(m)))].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,n)};
- const live=async pl=>{try{if(!k||!(window.crypto&&crypto.subtle))return;if(!topic)topic='el'+await hm('ender-live-topic',22);await of('https://ntfy.sh/'+topic,{method:'POST',body:(await hm(pl,32))+' '+pl})}catch(e){}};
+ let liveOff=0;/* v1.26.3: ntfy.sh may refuse (it allows 250 messages a day): stop asking for an hour, the relay does the job */
+ const live=async pl=>{try{if(!k||Date.now()<liveOff||!(window.crypto&&crypto.subtle))return;if(!topic)topic='el'+await hm('ender-live-topic',22);const r=await of('https://ntfy.sh/'+topic,{method:'POST',body:(await hm(pl,32))+' '+pl});if(!r.ok)liveOff=Date.now()+36e5}catch(e){liveOff=Date.now()+36e5}};
  R.live=live;R.hm=hm;
- const beat=()=>{if(document.hidden||Date.now()-wSent<30000)return;wSent=Date.now();live('w|'+Date.now());patch({w:{integerValue:String(Date.now())}}).catch(()=>{})};
+ const beat=()=>{if(document.hidden||Date.now()-wSent<30000)return;if(!wSent)live('w|'+Date.now());wSent=Date.now();patch({w:{integerValue:String(Date.now())}}).catch(()=>{})};
  async function load(force){
   if(!k)throw new Error('not linked');beat();
   if(!force&&doc&&Date.now()-got<900)return doc;if(inflight)return inflight;
@@ -481,9 +482,10 @@ M27 S10 ; report SD progress every 10 s</pre>
  const T=t=>new Response(t,{status:200,headers:{'Content-Type':'text/plain'}});
  window.fetch=async function(u,o){const url=String(u&&u.url||u);if(url.charAt(0)!=='/')return of(u,o);
   const m=(o&&o.method)||'GET',path=url.split('?')[0];
-  if(m==='GET'){let d;try{d=await load()}catch(e){const c=ls(LD);if(!c)throw e;d=JSON.parse(c);R.offline=true}
+  if(m==='GET'){let d,quick=0;const c0=!doc&&path==='/api/state'&&ls(LD);if(c0){try{d=JSON.parse(c0);quick=1}catch(e){}load().catch(()=>{})}/* v1.26.3: opens with the last known data (its age shows), fresh right after */
+   if(!d)try{d=await load()}catch(e){const c=ls(LD);if(!c)throw e;d=JSON.parse(c);R.offline=true}
    R.age=d.t?Math.max(0,Date.now()-d.t):null;
-   if(path==='/api/state'){const s=JSON.parse(d.s||'null');if(!s)throw new Error('empty');const F=await loadF();if(F.ib){s.cfg=s.cfg||{};s.cfg.ib=F.ib.split('|')[0]}s.remote=1;s.age=R.age;s.cached=R.offline;if(R.age>150000||R.offline)s.seen=Math.max(s.seen,Math.round(R.age/1000));return J(s)}
+   if(path==='/api/state'){const s=JSON.parse(d.s||'null');if(!s)throw new Error('empty');if(quick)s.quick=1;if(!fdoc){try{fdoc=JSON.parse(ls('el:f')||'null')}catch(e){}}const F=fdoc||{};loadF();if(F.ib){s.cfg=s.cfg||{};s.cfg.ib=F.ib.split('|')[0]}s.remote=1;s.age=R.age;s.cached=R.offline;if(R.age>150000||R.offline)s.seen=Math.max(s.seen,Math.round(R.age/1000));return J(s)}
    if(path==='/api/temps'){let t={every:20,h:[],b:[]};try{t=JSON.parse(d.tp||'')}catch(e){}const n=Math.max(1,Math.round((t.every||2)/2)),x=a=>a.flatMap(v=>Array(n).fill(v));return J({every:2,h:x(t.h||[]).slice(-600),b:x(t.b||[]).slice(-600)})}
    if(path==='/api/history')return J('['+(d.h||'')+']');
    if(path==='/api/spools')return J(d.sp||'{"rem":0,"data":{"a":"","s":[]}}');
@@ -626,7 +628,7 @@ async function poll(){try{const r=await fetch('/api/state',{cache:'no-store'});S
  T.h.push(Math.round(S.h*10));T.b.push(Math.round(S.b*10));if(T.h.length>600){T.h.shift();T.b.shift()}if(tab==='live')draw()}
  catch(e){if(++fails>2){if(window.REMOTE)$('banner').textContent=REMOTE.key?'Waiting for the printer to come online… (it checks in every few seconds)':'Not linked yet';$('banner').style.display='block'}}setTimeout(poll,pollGap())}
 /* v1.20: 1 s while it prints or heats (1.2 s from outside home), slower idle, and almost nothing while the page is hidden (cloud quota) */
-function pollGap(){const busy=S&&(S.st==='printing'||S.st==='heating'||S.paused);if(window.REMOTE&&document.hidden)return 15000;return window.REMOTE?(busy?1200:2000):(busy?1000:1500)}
+function pollGap(){if(S&&S.quick){S.quick=0;return 60}const busy=S&&(S.st==='printing'||S.st==='heating'||S.paused);if(window.REMOTE&&document.hidden)return 15000;return window.REMOTE?(busy?1200:2000):(busy?1000:1500)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.REMOTE)setTimeout(poll,50)});
 async function temps(){try{T=await (await fetch('/api/temps')).json();draw()}catch(e){}}
 async function loadHist(){try{hist=await (await fetch('/api/history')).json()}catch(e){hist=[]}const L=$('hlist');L.innerHTML='';
