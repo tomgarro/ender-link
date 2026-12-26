@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.29.2">
+<meta name="app-version" content="1.29.3">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -705,7 +705,7 @@ $('heds').onclick=async()=>{const h=hedH,r=hedR;if(!h)return;const n=$('hedn').v
  catch(e){h.f=old.f;h.r=old.r;hedPaint(r,h);toast('Not saved: '+String(e).slice(0,70))}};
 async function logs(){if(tab==='console'){try{const j=await (await fetch('/api/log?since='+seq)).json();seq=j.seq;const C=$('con'),f=$('cf').value.toLowerCase(),ht=$('ctemp').checked,end=C.scrollTop+C.clientHeight>=C.scrollHeight-20;
  j.lines.forEach(l=>{if(f&&!l.toLowerCase().includes(f))return;if(ht&&/(^|\s)T:/.test(l))return;const d=document.createElement('div');d.textContent=l;d.className=/error|halted|runaway|mintemp|maxtemp/i.test(l)?'e':/^echo|busy/i.test(l)?'w':l==='ok'?'o':/^>/.test(l)?'s':'';C.appendChild(d)});
- while(C.childNodes.length>400)C.removeChild(C.firstChild);if(end)C.scrollTop=C.scrollHeight}catch(e){}}setTimeout(logs,1000)}
+ while(C.childNodes.length>400)C.removeChild(C.firstChild);if(end)C.scrollTop=C.scrollHeight;if(j.end>j.seq)return setTimeout(logs,30)}catch(e){}}setTimeout(logs,1000)}
 $('cs').onclick=async()=>{const g=$('cg').value.trim();if(!g)return;const r=await post('/api/send',{g});toast(r.ok?'Sent':await r.text());if(r.ok)$('cg').value=''};
 $('cg').onkeydown=e=>{if(e.key==='Enter')$('cs').onclick()};
 function fill(){if(!S)return;const c=S.cfg;if(S.pre)S.pre.forEach((v,i)=>{const e=$('pr'+i);if(e&&document.activeElement!==e)e.value=v});$('s_topic').value=c.topic;if(document.activeElement!==$('s_ib'))$('s_ib').value=c.ib||'';$('s_ik').placeholder=c.ik?'key saved (type to replace)':'key';if(document.activeElement!==$('s_keep'))$('s_keep').value=String(c.keepM||0);$('s_nMile').checked=c.nMile;$('s_nCool').checked=c.nCool;$('s_nWatch').checked=c.nWatch;$('s_name').value=S.name;$('s_watts').value=c.watts;$('s_price').value=c.price;$('s_baud').value=c.baud;$('s_tx').checked=c.tx;$('s_ssid').value=c.ssid;
