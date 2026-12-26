@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.31.0">
+<meta name="app-version" content="1.32.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -246,7 +246,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
     <div class="ringc"><div class="big num" id="pct">—</div><div class="state" id="state">—</div><div class="state num" id="layer"></div></div></div>
    <div class="meta">
     <div class="file" id="file">Waiting for the printer</div>
-    <div id="spl" class="pill" style="align-self:flex-start;cursor:pointer"><i class="dot" id="splc"></i><span id="splt">No spool set — add one in Tools</span></div>
+    <div id="spl" class="pill" style="align-self:flex-start;cursor:pointer;max-width:100%"><i class="dot" id="splc"></i><span id="splt" style="overflow:hidden;text-overflow:ellipsis">No spool set — add one in Tools</span></div>
     <div class="kv"><div><b class="num" id="eta">—</b><span>Done at</span></div><div><b class="num" id="left">—</b><span id="leftl">Time left</span></div><div><b class="num" id="el">—</b><span>Elapsed</span></div><div><b class="num" id="cost">—</b><span id="costl">Energy</span></div></div>
     <div class="empty" id="empty">Nothing printing. Start one from the printer, or <a href="#" id="demoA" style="color:var(--tx)">watch a demo print</a>.</div>
    </div>
@@ -299,7 +299,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
  <div class="card" id="fup" style="display:none;color:var(--hot);margin-bottom:10px"></div>
  <div class="fgrid" id="fl"></div>
  <div id="clw" style="display:none"><div class="fh" style="margin-top:22px"><h3>Cloud inbox</h3><span class="pill" id="clc">…</span><span class="btn g" id="cladd">＋ Add G-code</span><span class="btn g" id="clrf">Refresh</span></div>
- <div class="fgrid" id="cll"></div><small style="color:var(--mu);display:block;margin-top:8px">Files you send from the slicer wait here and go to the SD when the printer is free. Copies stay 7 days (or until you delete them); pinned ones never expire.</small></div>
+ <div class="fgrid" id="clup"></div><div class="fgrid" id="cll"></div><small style="color:var(--mu);display:block;margin-top:8px">Files you send from the slicer or from here (up to 300 MB) wait in the cloud and go to the SD when the printer is free, without taking the card out. Copies stay 7 days (or until you delete them); pinned ones never expire.</small></div>
 </div></section>
 
 <section id="tools"><div class="scroll"><div class="two">
@@ -874,6 +874,7 @@ async function hdPv(cv,f){// the slicer's own picture, kept by the cloud inbox (
 let IBK0;async function clayPv(cv,f){// own 3D render: cached in this browser, else built once from the cloud copy of the G-code
  if(!f.o)return false;const key='th2:'+f.o+'|'+f.s;let u=null;try{u=localStorage.getItem(key)}catch(e){}
  if(!u){if(!(S&&S.cfg&&S.cfg.ib)||f.s>12e6)return false;try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();
+  if(f.s>12582912)return false;/* the 48x48 preview will do: a small picture is not worth downloading tens of MB */
   const r=await fetch(S.cfg.ib+'/gcode?n='+encodeURIComponent(f.o)+'&k='+encodeURIComponent(IBK));if(!r.ok)return false;
   await new Promise(r=>setTimeout(r,30));const o=gThumb(await r.text(),256);if(!o)return false;u=o.toDataURL('image/png');
   try{localStorage.setItem(key,u)}catch(e){try{Object.keys(localStorage).filter(k=>k.startsWith('th2:')).forEach(k=>localStorage.removeItem(k));localStorage.setItem(key,u)}catch(e2){}}}catch(e){return false}}
@@ -971,11 +972,29 @@ async function loadCloud(){const w=$('clw');if(!(S&&S.cfg&&S.cfg.ib)){w.style.di
 // Every so often a file sent from the phone gets beamed up by a tiny UFO
 function beamUp(el){const b=el.getBoundingClientRect(),u=document.createElement('div');u.textContent='🛸';u.style.cssText='position:fixed;z-index:99;pointer-events:none;font-size:22px;left:'+(b.left+b.width/2-11)+'px;top:'+(b.top-6)+'px;transition:transform 1.4s ease-in,opacity 1.4s';document.body.appendChild(u);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{u.style.transform='translateY(-160px) scale(.6)';u.style.opacity=0}));setTimeout(()=>u.remove(),1500)}
+/* v1.32: files of any size (up to 300 MB). Over 24 MB they go in parts of 8 MB, each tried again on its own if the connection drops;
+   the printer then writes them one after the other into a single file. */
+const UPart=8388608,UP=[];
+function upDraw(){const L=$('clup');L.innerHTML='';UP.forEach(u=>{const d=document.createElement('div');d.className='fc';d.style.gridTemplateColumns='1fr';d.innerHTML='<div><div class="t"></div><small class="mt num"></small><div class="dlbar fast"><i></i></div></div>';
+  d.querySelector('.t').textContent=u.name;u.el=d;upShow(u);const b=document.createElement('span');b.className='btn g';b.textContent=u.err?'Close':'Cancel';b.onclick=()=>{u.stop=1;if(u.x)u.x.abort();UP.splice(UP.indexOf(u),1);upDraw()};
+  if(u.err){const a=document.createElement('span');a.className='btn';a.textContent='Try again';a.onclick=()=>{u.err='';upDraw();upRun(u)};const w=document.createElement('div');w.className='acts';w.append(a,b);d.firstChild.appendChild(w)}else{const w=document.createElement('div');w.className='acts';w.append(b);d.firstChild.appendChild(w)}
+  L.appendChild(d)})}
+function upShow(u){if(!u.el)return;const p=Math.min(100,Math.round(u.done/u.size*100)),s=(Date.now()-u.t0)/1000,r=u.done/Math.max(1,s),l=(u.size-u.done)/Math.max(1,r);u.el.querySelector('i').style.width=p+'%';
+ u.el.querySelector('small').textContent=u.err||('To the cloud: '+p+'% of '+kb(u.size)+(s>2&&p<100?' · '+(l<90?Math.max(1,Math.round(l))+' s':Math.round(l/60)+' min')+' left':'')+(p===100?' · saving':''));}
+const upSend=(u,url,body,base)=>new Promise((ok,no)=>{const x=u.x=new XMLHttpRequest();x.open('POST',url);x.timeout=600000;x.upload.onprogress=e=>{u.done=Math.min(u.size,base+e.loaded);upShow(u)};
+ x.onload=()=>{if(x.status>=200&&x.status<300)return ok();let m='';try{m=JSON.parse(x.responseText).error}catch(e){}const er=new Error(x.status===404?'files over 24 MB need the new cloud inbox, not published yet':m||'the cloud answered '+x.status);er.final=x.status>=400&&x.status<500||x.status===507;no(er)};x.onerror=x.ontimeout=()=>no(new Error('no connection'));x.onabort=()=>{const e=new Error('cancelled');e.final=1;no(e)};x.send(body)});
+async function upRun(u){let wl=null;try{wl=navigator.wakeLock&&await navigator.wakeLock.request('screen')}catch(e){}
+ const f=u.f,q='k='+encodeURIComponent(IBK),nm='&name='+encodeURIComponent(f.name),again=async fn=>{for(let k=0;;k++)try{return await fn()}catch(e){if(e.final||u.stop||k>5)throw e;await new Promise(r=>setTimeout(r,1000*Math.pow(2,k)))}};u.t0=Date.now()-(u.spent||0);
+ try{if(f.size<=25165824){const fd=new FormData();fd.append('print','false');fd.append('file',f,f.name);await again(()=>upSend(u,S.cfg.ib+'/api/files/local?'+q,fd,0))}
+  else{if(f.size>314572800)throw new Error('bigger than 300 MB');const n=Math.ceil(f.size/UPart);u.id=u.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6).padEnd(4,'0');
+   for(u.i=u.i||0;u.i<n;u.i++){if(u.stop)return;await again(()=>upSend(u,S.cfg.ib+'/api/files/part?'+q+'&id='+u.id+'&i='+u.i+'&size='+f.size+nm,f.slice(u.i*UPart,(u.i+1)*UPart),u.i*UPart))}
+   await again(()=>upSend(u,S.cfg.ib+'/api/files/finish?'+q+'&id='+u.id+'&size='+f.size+'&parts='+n+nm,null,f.size))}
+  const k=UP.indexOf(u);if(k>=0)UP.splice(k,1);upDraw();toast(f.name+' is in the cloud inbox');if(!localStorage.noegg&&Math.random()<1/7)beamUp($('cladd'));loadCloud()}
+ catch(e){if(!u.stop){u.spent=Date.now()-u.t0;u.err='Not sent: '+e.message;upDraw();toast('Could not send '+f.name)}}finally{if(wl)wl.release().catch(()=>{})}}
+addEventListener('beforeunload',e=>{if(UP.some(u=>!u.err)){e.preventDefault();e.returnValue=''}});
 $('cladd').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.gcode,.gco,.g';i.multiple=true;i.onchange=async()=>{
  try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text()}catch(e){}
- for(const f of i.files){toast('Sending '+f.name+'…');const fd=new FormData();fd.append('file',f,f.name);fd.append('print','false');
-  try{const r=await fetch(S.cfg.ib+'/api/files/local',{method:'POST',headers:{'X-Api-Key':IBK},body:fd});toast(r.ok?f.name+' is in the cloud inbox':'Could not send '+f.name);if(r.ok&&!localStorage.noegg&&Math.random()<1/7)beamUp($('cladd'))}catch(e){toast('Could not send '+f.name)}}
- loadCloud()};i.click()};
+ const l=[...i.files].map(f=>({f,name:f.name,size:f.size,done:0,t0:Date.now(),err:''}));UP.push(...l);upDraw();for(const u of l)if(!u.stop)await upRun(u)};i.click()};
 $('clrf').onclick=()=>{const b=$('clrf');if(b._n)return;busyB(b,loadCloud().then(n=>{toast(n===false?'No answer from the cloud':n?'Cloud inbox: '+n+' file'+(n===1?'':'s'):'Cloud inbox: nothing waiting');return n!==false}),400)};setInterval(()=>{if(tab==='files'&&!document.hidden)loadCloud()},6000);
 async function fSaveQ(){FPend=Date.now()+60000;renderFiles();try{const r=await post('/api/queue',{q:FQ.join(',')});if(!r.ok)throw await r.text();FPend=Date.now()+8000}catch(e){FPend=0;toast('Queue not saved: '+String(e).slice(0,60));loadFiles()}}
 function fQ(n,on){FQ=FQ.filter(x=>x!==n);if(on)FQ.push(n);fSaveQ()}
