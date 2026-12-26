@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.29.0">
+<meta name="app-version" content="1.29.1">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -531,7 +531,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 const $=id=>document.getElementById(id);let S=null,T={h:[],b:[]},seq=0,lastSt='',hist=[],tab='live',fails=0;
 const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h?h+'h '+String(m).padStart(2,'0')+'m':m+'m '+String(s%60).padStart(2,'0')+'s'};
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
-const post=(u,d)=>fetch(u,{method:'POST',body:new URLSearchParams(d||{})});
+/* v1.29.1, at home: under the lid about one packet in ten is lost, and then the network waits 1.5 s or more to repeat it. So what is
+   not answered in 0.35 s is asked again on another connection, and the first answer wins. Commands carry an id: they run once. */
+const hedge=async(u,o)=>{const as=[];let n=0,bad=0;return new Promise((ok,no)=>{const end=(f,x)=>{ts.forEach(clearTimeout);f(x)},go=()=>{const a=new AbortController();as.push(a);n++;
+ fetch(u,Object.assign({cache:'no-store',signal:a.signal},o)).then(async r=>{const t=await r.text();as.forEach(x=>x!==a&&x.abort());end(ok,new Response(t,{status:r.status}))}).catch(e=>{if(++bad===4)end(no,e)})};
+ const ts=[350,900,2000].map(t=>setTimeout(go,t));ts.push(setTimeout(()=>{as.forEach(a=>a.abort());end(no,new Error('no answer'))},6000));go()})};
+const post=(u,d)=>{const once=!window.REMOTE&&(u==='/api/cmd'||u==='/api/preset'),b=Object.assign({},d||{},once?{rid:Math.random().toString(36).slice(2,10)}:{});return once?hedge(u,{method:'POST',body:new URLSearchParams(b)}):fetch(u,{method:'POST',body:new URLSearchParams(b)})};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(tab==='live')setTimeout(kick,30);document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('act',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('act',s.id===tab));if(tab==='hist')loadHist();if(tab==='files')loadFiles();if(tab==='live')draw()});
 const LBL={offline:'Offline',idle:'Idle',heating:'Heating',printing:'Printing',done:'Finished',failed:'Stopped'};
 function avg(k){const v=hist.filter(x=>x[k]>0&&x.r==='ok').map(x=>x[k]);return v.length?v.reduce((a,b)=>a+b)/v.length:0}
@@ -658,7 +663,7 @@ function optSet(o){for(const k in o)OPT[k]={v:o[k],t:Date.now()+8000};if(S){optA
 function optApply(){for(const k in OPT){if(Date.now()>OPT[k].t||S[k]===OPT[k].v)delete OPT[k];else S[k]=OPT[k].v}}
 function optUndo(o){for(const k in o)delete OPT[k];pollNow()}
 function pollNow(){if(pBusy)return;clearTimeout(pT);poll()}
-async function getState(){if(window.REMOTE)return fetch('/api/state',{cache:'no-store'});const a=new AbortController(),k=setTimeout(()=>a.abort(),6000);try{const r=await fetch('/api/state',{cache:'no-store',signal:a.signal});const t=await r.text();return new Response(t,{status:r.status})}finally{clearTimeout(k)}}
+const getState=()=>window.REMOTE?fetch('/api/state',{cache:'no-store'}):hedge('/api/state');
 async function poll(){pBusy=true;try{const r=await getState();const n=await r.json();S=n;optApply();fails=0;if(!window.REMOTE&&(!poll.k||Date.now()-poll.k>30000)){poll.k=Date.now();LS.set('c:state',JSON.stringify(Object.assign({},S,{cfg:Object.assign({},S.cfg,{ck:'',topic:''})})))}$('banner').style.display='none';render();if(S.remote)rmtPill();
  T.h.push(Math.round(S.h*10));T.b.push(Math.round(S.b*10));if(T.h.length>600){T.h.shift();T.b.shift()}if(tab==='live')draw()}
  catch(e){if(++fails>2){if(window.REMOTE)$('banner').textContent=REMOTE.key?'Waiting for the printer to come online… (it checks in every few seconds)':'Not linked yet';$('banner').style.display='block'}}pBusy=false;clearTimeout(pT);pT=setTimeout(poll,pollGap())}
@@ -668,7 +673,7 @@ function pollGap(){if(S&&S.quick){S.quick=0;return 60}const busy=S&&(S.st==='pri
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(pollNow,20)});
 async function temps(){try{T=await (await fetch('/api/temps')).json();draw()}catch(e){}}
 /* v1.29: lists open with what they showed last and refresh behind */
-async function loadHist(){if(!hist.length){try{hist=JSON.parse(LS.get('c:hist')||'[]')}catch(e){hist=[]}if(hist.length)drawHist()}try{hist=await (await fetch('/api/history')).json();LS.set('c:hist',JSON.stringify(hist))}catch(e){}drawHist()}
+async function loadHist(){if(!hist.length){try{hist=JSON.parse(LS.get('c:hist')||'[]')}catch(e){hist=[]}if(hist.length)drawHist()}try{hist=await (await (window.REMOTE?fetch:hedge)('/api/history')).json();LS.set('c:hist',JSON.stringify(hist))}catch(e){}drawHist()}
 function drawHist(){const L=$('hlist');L.innerHTML='';
  if(!hist.length){L.innerHTML='<div class="card" style="color:var(--mu)">No prints yet. Finished prints land here with time, heat-up and energy.</div>';return}
  hist.forEach(h=>{const r=document.createElement('div');r.className='row';const ok=h.r==='ok';
@@ -1040,7 +1045,7 @@ document.querySelector('[data-t=v3d]').addEventListener('click',()=>setTimeout(g
 let SP={a:'',s:[]},spRem=0;
 const dens={PLA:1.24,'PLA+':1.24,'Silk PLA':1.24,PETG:1.27,TPU:1.21,ABS:1.04,ASA:1.07};
 const gToM=(g,t)=>g/(dens[t]||1.24)/(Math.PI*0.0875*0.0875*100);
-async function loadSp(){if(!SP.s.length){try{const c=JSON.parse(LS.get('c:sp')||'null');if(c&&c.data&&c.data.s){SP=c.data;spRem=c.rem;drawSp()}}catch(e){}}try{const j=await (await fetch('/api/spools')).json();LS.set('c:sp',JSON.stringify(j));SP=j.data&&j.data.s?j.data:{a:'',s:[]};spRem=j.rem;const a=SP.s.find(x=>x.id===SP.a);if(a)a.rem=spRem;drawSp()}catch(e){}}
+async function loadSp(){if(!SP.s.length){try{const c=JSON.parse(LS.get('c:sp')||'null');if(c&&c.data&&c.data.s){SP=c.data;spRem=c.rem;drawSp()}}catch(e){}}try{const j=await (await (window.REMOTE?fetch:hedge)('/api/spools')).json();LS.set('c:sp',JSON.stringify(j));SP=j.data&&j.data.s?j.data:{a:'',s:[]};spRem=j.rem;const a=SP.s.find(x=>x.id===SP.a);if(a)a.rem=spRem;drawSp()}catch(e){}}
 async function saveSp(extra){const a=SP.s.find(x=>x.id===SP.a);try{const r=await post('/api/spools',Object.assign({list:JSON.stringify(SP),name:a?a.n+' '+a.t:'',rem:a?a.rem:0},extra||{}));if(!r.ok)throw await r.text()}catch(e){toast('Spool not saved: '+String(e).slice(0,80));return false}return true}
 function drawSp(){const L=$('slist');L.innerHTML='';if(!SP.s.length){L.innerHTML='<div style="color:var(--mu)">No spools yet. Add the one on the printer.</div>'}
  SP.s.forEach(x=>{const r=document.createElement('div');r.className='row';r.style.gridTemplateColumns='28px 1fr auto auto';const on=x.id===SP.a,pc=Math.max(0,Math.min(100,x.rem/x.w*100));
