@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.30.0">
+<meta name="app-version" content="1.30.1">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -476,15 +476,16 @@ M27 S10 ; report SD progress every 10 s</pre>
     spare path: used while the channel is closed, the printer is not in it, or an answer does not come in 1.5 s. */
  const te=new TextEncoder();let hk=null,topic=null;
  const hm=async(m,n)=>{if(!hk)hk=await crypto.subtle.importKey('raw',te.encode(k),{name:'HMAC',hash:'SHA-256'},false,['sign']);return [...new Uint8Array(await crypto.subtle.sign('HMAC',hk,te.encode(m)))].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,n)};
- const WS='wss://ender-live.tomas-garro-95.workers.dev/c/',waits={};let ws=null,wsUp=false,there=false,wsTry=0,wsT=0,lvAt=0,lvMs=0,wBeat=0;
+ let fPart=null;const WS='wss://ender-live.tomas-garro-95.workers.dev/c/',waits={};let ws=null,wsUp=false,there=false,wsTry=0,wsT=0,lvAt=0,lvMs=0,wBeat=0;
  const wsOpen=async()=>{clearTimeout(wsT);if(!k||ws||document.hidden||!window.WebSocket||!(window.crypto&&crypto.subtle))return;
   if(!topic)topic='el'+await hm('ender-live-topic',22);if(ws)return;const w=ws=new WebSocket(WS+topic);
   const end=()=>{if(ws!==w)return;ws=null;wsUp=there=false;R.up=false;wsT=setTimeout(wsOpen,Math.min(120000,1000*Math.pow(2,wsTry++)))};
   w.onopen=()=>{wsUp=true;wsTry=0;wsBeat(true)};w.onclose=end;w.onerror=()=>{try{w.close()}catch(e){}end()};
   w.onmessage=async e=>{const m=String(e.data),c=m[0];
    if(m==='pong')return;if(c==='P'){const t=m[1]==='1';if(t&&!there)setTimeout(()=>wsBeat(true),0);there=t;R.up=t;return}
-   if(c!=='S'&&c!=='R')return;const pl=m.slice(34);if(m[33]!==' '||await hm(pl,32)!==m.slice(1,33))return;const b=pl.indexOf('|'),ms=+pl.slice(0,b),x=pl.slice(b+1);
+   if(c!=='S'&&c!=='R'&&c!=='F')return;const pl=m.slice(34);if(m[33]!==' '||await hm(pl,32)!==m.slice(1,33))return;const b=pl.indexOf('|'),ms=+pl.slice(0,b),x=pl.slice(b+1);
    if(c==='R'){const p=x.split('|'),f=waits[p[0]];if(f){delete waits[p[0]];f(p)}return}
+   if(c==='F'){const q=x.match(/^(\d+)\|(\d+)\|(\d+)\|/);if(!q)return;if(!fPart||fPart.v!==q[1]||q[2]==='0')fPart={v:q[1],a:[]};fPart.a[+q[2]]=x.slice(q[0].length);if(fPart.a.filter(y=>y!=null).length<+q[3])return;const t=fPart.a.join('');fPart=null;try{JSON.parse(t)}catch(e){return}R.F=t;R.Fv=+q[1];R.Fat=Date.now();fdoc=Object.assign({},fdoc,{f:t});ls('el:f',JSON.stringify(fdoc));return}/* v1.30.1: the SD list, straight from the printer */
    if(!(ms>lvMs))return;lvMs=ms;lvAt=Date.now();there=R.up=true;doc=Object.assign({},doc||JSON.parse(ls(LD)||'{}'),{s:x,t:Date.now()});R.offline=false;if(R.onstate)R.onstate()}};
  const wsSend=async pl=>{if(!wsUp||!there)return false;try{ws.send((await hm(pl,32))+' '+pl);return true}catch(e){return false}};
  const wsBeat=async now=>{if(!wsUp||document.hidden||(!now&&Date.now()-wBeat<30000))return;wBeat=Date.now();try{ws.send('ping')}catch(e){}wsSend('w|'+Date.now())};
@@ -512,7 +513,7 @@ M27 S10 ; report SD progress every 10 s</pre>
    if(path==='/api/history')return J('['+(d.h||'')+']');
    if(path==='/api/spools')return J(d.sp||'{"rem":0,"data":{"a":"","s":[]}}');
    if(path==='/api/log')return J({seq:0,lines:[]});
-   if(path==='/api/files'){fgot=0;const F=await loadF();return J(F.f||'{"live":false,"busy":false,"q":"","files":[]}')}
+   if(path==='/api/files'){if(R.F&&(Date.now()-R.Fat<15000||S&&S.fv===R.Fv))return J(R.F);fgot=0;const F=await loadF();return J(F.f||'{"live":false,"busy":false,"q":"","files":[]}')}
    if(path==='/api/ibkey'){const F=await loadF();return T((F.ib||'').split('|')[1]||'')}
    if(path==='/api/preview'){const F=await loadF();let pv={};try{pv=JSON.parse(F.pv||'{}')}catch(e){}const g=pv[new URLSearchParams(url.split('?')[1]).get('n')];if(!g)return J({},404);
     const bin=atob(g),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return new Response(u8,{status:200,headers:{'Content-Type':'application/octet-stream'}})}
@@ -898,7 +899,7 @@ async function loadFiles0(ask){const n=$('fnote');let j,err='',want=0;
  if(j.live)for(const n in FGone)if(!(FGone[n]>Date.now()))delete FGone[n];FL=(j.files||[]).filter(x=>!FGone[x.n]);if(Date.now()>FPend)FQ=j.q?j.q.split(','):[];
  const sd=/SD card$/.test(err)?(/format/.test(err)?2:0):S&&S.sd!=null?(ask&&!window.REMOTE&&j.sd!=null?j.sd:S.sd):j.sd,off=S&&(S.st==='offline'||S.cached||S.age>150000);FSD=S&&S.sd!=null?sd:S?S.sd:null;FNoSd=!off&&(sd===0||sd===2);FB=!!j.busy;
  /* the phone's copy can come a moment after the state: look again a few times */
- const wantV=S&&S.fv||0;if(window.REMOTE&&wantV&&j.fv!==wantV&&!FNoSd&&!ask&&FTry<8){FTry++;setTimeout(()=>{if(tab==='files')loadFiles()},2500)}else FTry=0;FV=wantV||j.fv||null;
+ const wantV=S&&S.fv||0;if(window.REMOTE&&wantV&&j.fv!==wantV&&!FNoSd&&!ask&&FTry<8){FTry++;setTimeout(()=>{if(tab==='files')loadFiles();else FTry=0},FTry===1?900:2500)}else FTry=0;if(FTry===1&&S.st!=='offline')post0('/api/files/refresh',{v:'q'}).catch(()=>{});FV=wantV||j.fv||null;
  FNew={};const add=old?FL.filter(f=>!old.includes(f.n+f.s)):[];if(j.live)add.forEach(f=>FNew[f.n]=1);
  $('fsd').style.display=FNoSd?'block':'none';$('fsd').firstChild.textContent=sd===2?'The printer cannot read this SD card':'The printer does not see the SD card';$('fsd').lastChild.textContent=sd===2?'It has to be formatted as FAT32. Format it on a computer (that erases it), copy the files again and put it back.':'Take it out and push it back in until it clicks. As soon as the printer sees it, the list appears here by itself.';
  $('fup').textContent=S&&S.dl?'Copying from the cloud inbox: '+dlInfo(0).n+' · '+dlInfo(0).t:S&&S.upr&&/^Failed/.test(S.upr)?'Last upload: '+S.upr:'';$('fup').style.display=$('fup').textContent?'block':'none';$('fup').style.color=S&&S.dl?'var(--tx)':'var(--hot)';
