@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.32.2">
+<meta name="app-version" content="1.33.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -124,7 +124,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}.fh{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}.fh h3{margin:0 8px 0 0;font-size:15px}.fh .btn{margin:0 0 0 auto}.fh .btn+.btn{margin-left:0}
 .fc{display:grid;grid-template-columns:128px 1fr;gap:12px;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:10px;min-width:0}.fc canvas{width:128px;height:128px;background:#0d0d0f;border-radius:10px;border:1px solid var(--ln)}
 .fc .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small{color:var(--mu);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc small.mt{white-space:normal}.fc .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.fc .btn{margin:0;min-height:44px;padding:0 12px}.fc.off .acts{opacity:.4}
-.dlbar{clear:both;position:relative;height:8px;border-radius:4px;background:#222;margin:12px 0 6px}.dlbar i{display:block;height:100%;border-radius:4px;background:var(--hot);transition:width .8s}.dlbar.fast i{background:linear-gradient(90deg,var(--ember),var(--glow))}.dlbar b{position:absolute;top:-13px;margin-left:-11px;font-size:16px;transition:left .8s;font-weight:normal}
+.dlbar{clear:both;position:relative;height:8px;border-radius:4px;background:#222;margin:28px 0 6px}.dlbar i{display:block;height:100%;border-radius:4px;background:var(--hot);transition:width .8s}.dlbar.fast i{background:linear-gradient(90deg,var(--ember),var(--glow))}.dlbar b{position:absolute;bottom:5px;margin-left:-9px;width:18px;height:22px;transition:left .8s}.dlbar b svg{display:block;width:18px;height:22px;overflow:visible}.dlbar b .g{animation:nzg 1.1s ease-in-out infinite alternate}@keyframes nzg{from{opacity:.35}to{opacity:1}}
 .btn.lp{box-shadow:inset 0 -2px 0 var(--hot)}
 .mrow{display:grid;grid-template-columns:1fr minmax(80px,30%) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}.mrow:first-child{border-top:0}.mrow .mt2{min-width:0}.mrow .mt2 b{display:block;font-weight:600}.mrow .mt2 small{color:var(--mu)}.mrow .bar{margin:0}.mrow.due b{color:var(--hot)}@media(max-width:520px){.mrow{grid-template-columns:1fr auto}.mrow .bar{grid-column:1/-1;grid-row:2}}.plrc{border-color:var(--hot);flex-shrink:0}body.plron #live .chartc{display:none}.plrc h3{color:var(--hot)}.sch3{grid-template-columns:1fr 1fr 1fr}.sch3 button.on{background:#33240f;border-color:var(--hot);color:#ffd9ae}html,body{overscroll-behavior:none}@media(max-width:640px){.sprow{grid-template-columns:28px minmax(0,1fr) auto!important}.sprow .n{white-space:normal}.sprow small{white-space:nowrap}.sprow>span:last-child{grid-column:1/-1;flex-wrap:wrap}}</style>
 <script>/*tom-status:begin*/
@@ -418,6 +418,7 @@ M27 S10 ; report SD progress every 10 s</pre>
   <div class="sw">Resume after a power cut (needs the Ender-3 Link Marlin, from v1.25)<input type="checkbox" data-x="64" data-n="Resume after a power cut"></div>
   <div id="plrI" style="color:var(--mu);font-size:12px;margin:-2px 0 8px"></div>
   <div class="sw">Scheduled preheat (clock button in Control)<input type="checkbox" data-x="128" data-n="Scheduled preheat"></div>
+  <div class="sw">Filament change notices (10 min before, and when the printer waits)<input type="checkbox" data-x="256" data-n="Filament change notices"></div>
   <div class="sw">Smart time left (learns from every print and from the pace of this one)<input type="checkbox" data-x="16" data-n="Smart time left"></div>
   <div id="etaI" style="color:var(--mu);font-size:12px;margin:-2px 0 8px"></div>
   <div class="sw">Turn the printer off when bed and hotend are cool (Smart Life switch through the Cloud inbox)<input type="checkbox" id="f_off"></div>
@@ -579,11 +580,11 @@ function render(){if(S){art(S);pwrUI(S)}
  $('dot').className='dot '+(s.st==='failed'?'bad':fresh?(s.st==='heating'?'warn':'on'):'');
  $('conn').textContent=fresh?LBL[s.st]+(s.keep>0&&s.st!=='printing'?' · hot '+Math.ceil(s.keep/60)+' min':''):(s.seen>9e4?'No data yet':'Printer silent');
  const q=s.rssi;$('wifi').textContent=q?('Wi-Fi '+(q>-60?'excellent':q>-70?'good':q>-80?'weak':'poor')+' · '+q+' dBm'):'Wi-Fi —';
- $('state').textContent=s.paused?'Paused':s.demo?'Demo · '+LBL[s.st]:(s.st==='printing'&&s.layers&&s.layer===s.layers&&LS.get('noegg')!=='1'?'Last layer ✦':LBL[s.st]);/* egg: docs/EASTER_EGGS.md */
- $('resB').classList.toggle('on',!!s.paused);syncSliders(s);if(s.paused&&!lastPaused)beep();lastPaused=!!s.paused;
+ $('state').textContent=s.sww?'Change the filament':s.paused?'Paused':s.demo?'Demo · '+LBL[s.st]:(s.st==='printing'&&s.layers&&s.layer===s.layers&&LS.get('noegg')!=='1'?'Last layer ✦':LBL[s.st]);/* egg: docs/EASTER_EGGS.md */
+ $('resB').classList.toggle('on',!!s.paused);syncSliders(s);{const w=!!(s.paused||s.sww);if(w&&!lastPaused)beep();lastPaused=w}
  const p=s.pct;$('pct').textContent=p>=0&&(live||s.st==='done')?Math.floor(p)+'%':(s.st==='heating'?'···':'—');
  stack(s.st==='done'?100:live||s.st==='failed'?Math.max(0,p):0,s.st==='failed'?'bad':s.st==='done'?'done':s.st==='heating'||(!live&&s.ht>0)?'hot':live?'run':'');
- $('layer').textContent=s.layers?('Layer '+s.layer+' / '+s.layers):'';
+ $('layer').textContent=[s.layers?'Layer '+s.layer+' / '+s.layers:'',s.sww?'Load it and press the knob':s.swi>=0?'Filament change at '+new Date(Date.now()+s.swi*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''].filter(Boolean).join(' · ');
  $('file').textContent=s.file||(live?'Print in progress':s.st==='done'?'Last print':'Waiting for the printer');
  $('empty').style.display=live||s.st==='done'?'none':'block';
  $('el').textContent=s.el?fmt(s.el):'—';
@@ -952,6 +953,8 @@ function dlInfo(size){if(!S||!S.dl)return null;const a=S.dl.split('|'),p=+a[1]||
 // Cloud inbox group: what the slicer sent, with Keep / Send again / 3D / Delete
 async function clCall(path,q,post){await ibKey();const go=()=>fetch(S.cfg.ib+path+'?k='+encodeURIComponent(IBK||'')+(q||''),post?{method:'POST'}:undefined);let r=await go();if(r.status===403){await ibKey(1);r=await go()}if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Cloud inbox answered '+r.status);return r.json()}
 const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+/* v1.33: the nozzle of the icon lays the progress line down as it goes */
+const NOZ='<svg viewBox="0 0 18 22"><circle class="g" cx="9" cy="20" r="5" fill="#ff9d45" opacity=".6"/><path d="M2 1h14v8l-5 6H7L2 9z" fill="#c9c9cf"/><path d="M2 1h5v8l1 6H7L2 9z" fill="#8d8d95"/><path d="M6.500 15h5L9 19.500z" fill="#ffc36e"/></svg>';
 async function loadCloud(){const w=$('clw');if(!(S&&S.cfg&&S.cfg.ib)){w.style.display='none';return}
  let j;try{j=await clCall('/api/cloud')}catch(e){w.style.display='block';$('clc').textContent='No answer from the cloud';return false}
  w.style.display='block';const L=$('cll');L.innerHTML='';const it=j.items||[];$('clc').textContent=it.length+' file'+(it.length==1?'':'s');
@@ -967,7 +970,7 @@ async function loadCloud(){const w=$('clw');if(!(S&&S.cfg&&S.cfg.ib)){w.style.di
   if(e.st!=='queued'){bt('Send again',()=>clCall('/api/cloud/resend','&n='+encodeURIComponent(e.n),1),0,()=>{m.textContent=kb(e.size)+' · Waiting for the printer';toast('Queued: the printer will pull it when free')});bt('3D',()=>f3d({o:e.name}),1)}
   bt(e.pin?'Unpin':'📌 Keep',()=>clCall('/api/cloud/pin','&n='+encodeURIComponent(e.n)+'&v='+(e.pin?0:1),1),1,()=>{e.pin=!e.pin;a.querySelectorAll('.btn').forEach(x=>{if(/Keep|Unpin/.test(x.textContent))x.textContent=e.pin?'Unpin':'📌 Keep'});m.textContent=m.textContent.replace(/📌 kept|expires .*/,e.pin?'📌 kept':'expires '+new Date(e.ts+7*864e5).toLocaleDateString())});
   bt(e.st==='queued'?'Cancel':'🗑',()=>clCall('/api/cloud/delete','&n='+encodeURIComponent(e.n),1),1,()=>{if(!confirm('Remove "'+e.name+'" from the cloud inbox?'+(e.st==='queued'?'\nIt has not reached the SD yet.':'')))return false;d.remove()});
-  if(dl){const I=dlInfo(e.size),pb=document.createElement('div');pb.className='dlbar'+(I.f?' fast':'');pb.innerHTML='<i style="width:'+I.p+'%"></i>'+(I.f&&!localStorage.noegg?'<b style="left:'+I.p+'%">🛸</b>':'');d.appendChild(pb);
+  if(dl){const I=dlInfo(e.size),pb=document.createElement('div');pb.className='dlbar'+(I.f?' fast':'');pb.innerHTML='<i style="width:'+I.p+'%"></i>'+'<b style="left:'+I.p+'%">'+NOZ+'</b>';d.appendChild(pb);
    const w=document.createElement('small');w.className='mt';w.style.cssText='display:block;clear:both';w.textContent=I.t;d.appendChild(w)}
   else if(e.st==='queued'){const w=document.createElement('small');w.className='mt';w.style.cssText='display:block;clear:both';w.textContent=S.mh&&(S.mh<34000||S.fh<70000)?'Ender Link is short on memory right now; it retries every 30 s':'The printer checks the cloud every 30 s and copies it by itself';d.appendChild(w)}
   d.appendChild(a);L.appendChild(d)});return it.length}
@@ -978,11 +981,11 @@ function beamUp(el){const b=el.getBoundingClientRect(),u=document.createElement(
 /* v1.32: files of any size (up to 300 MB). Over 24 MB they go in parts of 8 MB, each tried again on its own if the connection drops;
    the printer then writes them one after the other into a single file. */
 const UPart=8388608,UP=[];
-function upDraw(){const L=$('clup');L.innerHTML='';UP.forEach(u=>{const d=document.createElement('div');d.className='fc';d.style.gridTemplateColumns='1fr';d.innerHTML='<div><div class="t"></div><small class="mt num"></small><div class="dlbar fast"><i></i></div></div>';
+function upDraw(){const L=$('clup');L.innerHTML='';UP.forEach(u=>{const d=document.createElement('div');d.className='fc';d.style.gridTemplateColumns='1fr';d.innerHTML='<div><div class="t"></div><small class="mt num"></small><div class="dlbar fast"><i></i><b>'+NOZ+'</b></div></div>';
   d.querySelector('.t').textContent=u.name;u.el=d;upShow(u);const b=document.createElement('span');b.className='btn g';b.textContent=u.err?'Close':'Cancel';b.onclick=()=>{u.stop=1;if(u.x)u.x.abort();UP.splice(UP.indexOf(u),1);upDraw()};
   if(u.err){const a=document.createElement('span');a.className='btn';a.textContent='Try again';a.onclick=()=>{u.err='';upDraw();upRun(u)};const w=document.createElement('div');w.className='acts';w.append(a,b);d.firstChild.appendChild(w)}else{const w=document.createElement('div');w.className='acts';w.append(b);d.firstChild.appendChild(w)}
   L.appendChild(d)})}
-function upShow(u){if(!u.el)return;const p=Math.min(100,Math.round(u.done/u.size*100)),s=(Date.now()-u.t0)/1000,r=u.done/Math.max(1,s),l=(u.size-u.done)/Math.max(1,r);u.el.querySelector('i').style.width=p+'%';
+function upShow(u){if(!u.el)return;const p=Math.min(100,Math.round(u.done/u.size*100)),s=(Date.now()-u.t0)/1000,r=u.done/Math.max(1,s),l=(u.size-u.done)/Math.max(1,r);u.el.querySelector('i').style.width=p+'%';u.el.querySelector('.dlbar b').style.left=p+'%';
  u.el.querySelector('small').textContent=u.err||('To the cloud: '+p+'% of '+kb(u.size)+(s>2&&p<100?' · '+(l<90?Math.max(1,Math.round(l))+' s':Math.round(l/60)+' min')+' left':'')+(p===100?' · saving':''));}
 const upSend=(u,url,body,base)=>new Promise((ok,no)=>{const x=u.x=new XMLHttpRequest();x.open('POST',url);x.timeout=600000;x.upload.onprogress=e=>{u.done=Math.min(u.size,base+e.loaded);upShow(u)};
  x.onload=()=>{if(x.status>=200&&x.status<300)return ok();let m='';try{m=JSON.parse(x.responseText).error}catch(e){}const er=new Error(x.status===404?'files over 24 MB need the new cloud inbox, not published yet':m||'the cloud answered '+x.status);er.final=x.status>=400&&x.status<500||x.status===507;no(er)};x.onerror=x.ontimeout=()=>no(new Error('no connection'));x.onabort=()=>{const e=new Error('cancelled');e.final=1;no(e)};x.send(body)});
