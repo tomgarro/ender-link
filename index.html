@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.33.0">
+<meta name="app-version" content="1.34.1">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -316,6 +316,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
     <div><label>Empty spool (g)</label><input id="n_e" type="number" value="180" inputmode="decimal"></div>
     <div><label>Price (optional)</label><input id="n_p" type="number" inputmode="decimal"></div>
    </div><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn" id="n_add">Add and use it</span><span class="btn g" id="n_only">Add only</span></div></details>
+  <div id="spbB" style="margin-top:12px"><label for="spb">At a filament change (M600), go on with</label><select id="spb" style="max-width:320px"></select><div style="color:var(--mu);font-size:13px;margin-top:6px">Each spool pays its own grams, and the next print starts again with the first one.</div></div>
   <div id="spj" style="display:none;margin-top:12px"><div id="spjt"></div><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="spjg" type="number" min="1" inputmode="decimal" placeholder="Weight from the slicer (g)" style="flex:1;min-width:0;max-width:240px"><span class="btn g" id="spjb" style="margin:0">Set</span></div></div>
   <label>When I don't know a print's weight, assume (g per hour)</label><input id="s_gph" type="number" step="0.5" inputmode="decimal" style="max-width:200px">
   <div style="color:var(--mu);font-size:13px;margin-top:8px">The weight is exact for files sent through Ender Link (cloud inbox, slicer or Tools). For a file copied to the SD by hand, type the slicer's weight here while it prints, or open its .gcode in the 3D tab.</div>
@@ -419,6 +420,7 @@ M27 S10 ; report SD progress every 10 s</pre>
   <div id="plrI" style="color:var(--mu);font-size:12px;margin:-2px 0 8px"></div>
   <div class="sw">Scheduled preheat (clock button in Control)<input type="checkbox" data-x="128" data-n="Scheduled preheat"></div>
   <div class="sw">Filament change notices (10 min before, and when the printer waits)<input type="checkbox" data-x="256" data-n="Filament change notices"></div>
+  <div class="sw">Alarm at the filament change: it rings until you silence it or load the filament<input type="checkbox" data-x="512" data-n="Filament change alarm"></div>
   <div class="sw">Smart time left (learns from every print and from the pace of this one)<input type="checkbox" data-x="16" data-n="Smart time left"></div>
   <div id="etaI" style="color:var(--mu);font-size:12px;margin:-2px 0 8px"></div>
   <div class="sw">Turn the printer off when bed and hotend are cool (Smart Life switch through the Cloud inbox)<input type="checkbox" id="f_off"></div>
@@ -581,10 +583,10 @@ function render(){if(S){art(S);pwrUI(S)}
  $('conn').textContent=fresh?LBL[s.st]+(s.keep>0&&s.st!=='printing'?' · hot '+Math.ceil(s.keep/60)+' min':''):(s.seen>9e4?'No data yet':'Printer silent');
  const q=s.rssi;$('wifi').textContent=q?('Wi-Fi '+(q>-60?'excellent':q>-70?'good':q>-80?'weak':'poor')+' · '+q+' dBm'):'Wi-Fi —';
  $('state').textContent=s.sww?'Change the filament':s.paused?'Paused':s.demo?'Demo · '+LBL[s.st]:(s.st==='printing'&&s.layers&&s.layer===s.layers&&LS.get('noegg')!=='1'?'Last layer ✦':LBL[s.st]);/* egg: docs/EASTER_EGGS.md */
- $('resB').classList.toggle('on',!!s.paused);syncSliders(s);{const w=!!(s.paused||s.sww);if(w&&!lastPaused)beep();lastPaused=w}
+ $('resB').classList.toggle('on',!!s.paused);syncSliders(s);{const w=!!(s.paused||s.sww);if(w&&!lastPaused&&!s.sww)beep();lastPaused=w;pit(!!s.sww);alarm(!!s.sww&&(!s.cfg||(s.cfg.f2&512)!==0))}
  const p=s.pct;$('pct').textContent=p>=0&&(live||s.st==='done')?Math.floor(p)+'%':(s.st==='heating'?'···':'—');
  stack(s.st==='done'?100:live||s.st==='failed'?Math.max(0,p):0,s.st==='failed'?'bad':s.st==='done'?'done':s.st==='heating'||(!live&&s.ht>0)?'hot':live?'run':'');
- $('layer').textContent=[s.layers?'Layer '+s.layer+' / '+s.layers:'',s.sww?'Load it and press the knob':s.swi>=0?'Filament change at '+new Date(Date.now()+s.swi*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''].filter(Boolean).join(' · ');
+ $('layer').textContent=[s.layers?'Layer '+s.layer+' / '+s.layers:'',s.sww?(s.fil.name&&SP.b?'Load '+s.fil.name+' and press the knob':'Load it and press the knob'):s.swi>=0?'Filament change'+(s.fil.next?' to '+s.fil.next:'')+' at '+new Date(Date.now()+s.swi*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''].filter(Boolean).join(' · ');
  $('file').textContent=s.file||(live?'Print in progress':s.st==='done'?'Last print':'Waiting for the printer');
  $('empty').style.display=live||s.st==='done'?'none':'block';
  $('el').textContent=s.el?fmt(s.el):'—';
@@ -1130,8 +1132,10 @@ function drawSp(){const L=$('slist');L.innerHTML='';if(!SP.s.length){L.innerHTML
   const B=(t,f)=>{const b=document.createElement('span');b.className='btn g';b.style.margin='0';b.style.padding='0 12px';b.textContent=t;b.onclick=f;r.children[3].appendChild(b)};
   if(!on)B('Use',()=>useSp(x,'Now using '+x.n));B('Duplicate',()=>dupSp(x));
   B('Weigh',async()=>{const w=prompt('Spool weight on the scale now (g):');if(!w)return;x.rem=Math.max(0,+w-x.e);if(on)spRem=x.rem;const mid=on&&spUsed()>0;if(mid)S.fil.used=0;await saveSp(mid?{base:1}:{});toast('Updated: '+Math.round(x.rem)+' g');drawSp()});
-  B('✕',async()=>{if(!confirm('Delete '+x.n+'?'))return;SP.s=SP.s.filter(y=>y!==x);if(on){SP.a='';spRem=0}await saveSp();drawSp()});L.appendChild(r)});
+  B('✕',async()=>{if(!confirm('Delete '+x.n+'?'))return;SP.s=SP.s.filter(y=>y!==x);if(SP.b===x.id)SP.b='';if(SP.k===x.id)SP.k='';if(on){SP.a='';spRem=0}await saveSp();drawSp()});L.appendChild(r)});
+ const q=$('spb');if(document.activeElement!==q){q.innerHTML='';[{id:'',n:'The same spool'},...SP.s].forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.t?x.n+' · '+x.t:x.n;q.appendChild(o)});q.value=SP.s.some(x=>x.id===SP.b)?SP.b:''}$('spbB').style.display=SP.s.length>1?'':'none';
  if(S)$('s_gph').value=S.fil.gph;spJob()}
+$('spb').onchange=async e=>{SP.b=e.target.value;const x=SP.s.find(y=>y.id===SP.b);e.target.blur();if(await saveSp())toast(x?'At a change: '+x.n:'One spool per print')};
 /* v1.27: grams the print in progress has taken from the spool on the printer (the ESP32 settles them when it ends) */
 const spUsed=()=>S&&S.st==='printing'&&S.fil&&S.fil.used>0?S.fil.used:0;
 function spJob(){const b=$('spj');if(!b||!S)return;const f=S.fil||{},on=S.st==='printing'&&!!f.name;b.style.display=on?'':'none';if(!on)return;
@@ -1151,10 +1155,11 @@ async function addSp(use){const n=$('n_n').value.trim()||$('n_t').value;
  if(use){if(!await useSp(x,'Spool added and in use'))return}else{SP.s.push(x);drawSp();if(await saveSp())toast('Spool added')}$('n_box').open=false;$('n_dup').style.display='none'}
 $('s_gph').onchange=()=>post('/api/spools',{gph:$('s_gph').value});
 $('spl').onclick=()=>document.querySelector('[data-t=tools]').click();
-function spLive(){if(!S)return;const f=S.fil,a=SP.s.find(x=>x.id===SP.a);if(a&&Math.abs(a.rem-f.rem)>0.5){a.rem=f.rem;spRem=f.rem}
+function spLive(){if(!S)return;const f=S.fil,a=SP.s.find(x=>x.id===SP.a);if(a&&f.name&&a.n+' '+a.t!==f.name&&!(Date.now()-spLive.t<5000)){spLive.t=Date.now();loadSp()}/* v1.34: the ESP32 changed the spool by itself */
+ if(a&&a.n+' '+a.t===f.name&&Math.abs(a.rem-f.rem)>0.5){a.rem=f.rem;spRem=f.rem}
  if(!f.name){$('splt').textContent='No spool set — add one in Tools';$('splc').style.background='';return}
  $('splc').style.background=a?a.c:'#ececee';const left=Math.max(0,Math.round(f.rem-spUsed()));let t=f.name+' · '+(spUsed()&&!f.job?'≈':'')+left+' g left';if(tab==='tools'&&spLive.l!==left+'|'+f.job+S.st){spLive.l=left+'|'+f.job+S.st;drawSp()}
- const live=S.st==='printing'&&S.pct>0;const need=f.job>0?f.job*(live?(100-S.pct)/100:1):(live&&S.el?f.gph*S.el/3600*(100-S.pct)/S.pct:0);
+ const live=S.st==='printing'&&S.pct>0;const need=f.need>=0?f.need:f.job>0?f.job*(live?(100-S.pct)/100:1):(live&&S.el?f.gph*S.el/3600*(100-S.pct)/S.pct:0);
  if(need>0)t+=need>left?' · ⚠ short by '+Math.round(need-left)+' g':' · enough ✓';$('splt').textContent=t}
 document.querySelector('[data-t=tools]').addEventListener('click',loadSp);document.querySelector('[data-t=tools]').addEventListener('click',()=>setTimeout(mntDraw,30));
 addEventListener('resize',()=>{draw();kick()});
@@ -1164,6 +1169,13 @@ const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:
 let AC=null,lastPaused=false;
 addEventListener('pointerdown',()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}},{passive:true});
 function beep(){if(LS.get('sound')==='0'||!AC)return;try{[0,.25].forEach(d=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.setValueAtTime(.18,AC.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d+.2);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.22)})}catch(e){}}
+/* v1.34 alarm: while the printer waits for the filament, an open page rings every 2 s until you touch the screen (then quiet for this change) */
+let ALT=0,ALq=false;
+function ring(){if(LS.get('sound')==='0'||!AC||ALq)return;try{for(let i=0;i<6;i++){const d=AC.currentTime+i*.16,o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=i%2?1320:990;g.gain.setValueAtTime(.35,d);g.gain.setValueAtTime(.35,d+.12);g.gain.linearRampToValueAtTime(0,d+.15);o.connect(g);g.connect(AC.destination);o.start(d);o.stop(d+.16)}}catch(e){}if(navigator.vibrate)try{navigator.vibrate([400,150,400])}catch(e){}}
+let PIT=0;/* egg: docs/EASTER_EGGS.md */
+function pit(on){if(on){if(!PIT)PIT=Date.now();return}if(!PIT)return;const t=Math.round((Date.now()-PIT)/1000),b=+LS.get('pit')||0;PIT=0;if(t<20||t>300||!S||S.st!=='printing'||LS.get('noegg')==='1')return;if(!b||t<b)LS.set('pit',t);toast('🏁 Pit stop: '+t+' s'+(b?t<b?' · new record':' · record '+b+' s':''))}
+function alarm(on){if(!on){clearInterval(ALT);ALT=0;ALq=false}else if(!ALT){ring();ALT=setInterval(ring,2000)}}
+addEventListener('pointerdown',()=>{if(ALT)ALq=true});
 const ctlRes=t=>toast(t);
 async function cmd(a,v){if(S&&!S.cfg.tx){ctlRes('Sending is off. Turn it on in Settings → Printer (pin 2 → GPIO7 wired).');return false}
  const o=a==='pause'?{paused:true}:a==='resume'?{paused:false}:a==='hot'?{ht:+v}:a==='bed'?{bt:+v}:{},t0=performance.now();optSet(o);

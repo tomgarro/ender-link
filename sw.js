@@ -46,12 +46,15 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
+  if (d.tag === 'ender-alarm') return e.waitUntil(ringAlarm(d));
   e.waitUntil(self.registration.showNotification(d.title || APP, {
     body: d.body || '', icon: d.icon || 'icon-192.png', badge: 'badge-96.png',
     tag: d.tag || undefined, data: { url: d.url || self.registration.scope }
   }));
 });
 self.addEventListener('notificationclick', (e) => {
+  if (e.notification.tag === 'ender-alarm') e.waitUntil(quietAlarm());
+  if (e.action === 'quiet') return e.notification.close();
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || self.registration.scope;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
@@ -59,3 +62,22 @@ self.addEventListener('notificationclick', (e) => {
     return self.clients.openWindow(url);
   }));
 });
+/* Ender Link v1.34 · filament change alarm (added to sw.js by tools/build_site.py).
+   One push = the same notice shown again every 3 s for 24 s, so the phone rings and vibrates like an alarm. The ESP32 sends
+   another every 30 s for 5 min while the printer waits. Tapping it, Silence or swiping it away stops it for 10 min. */
+const AL = 'alarm-quiet';
+async function quietAlarm() { const c = await caches.open(AL); await c.put('until', new Response(String(Date.now() + 600000))); }
+async function isQuiet() { const r = await (await caches.open(AL)).match('until'); return !!r && Date.now() < +(await r.text()); }
+let ringing = 0;
+async function ringAlarm(d) {
+  const show = (loud) => self.registration.showNotification(d.title || 'Change the filament now', {
+    body: d.body || '', icon: 'icon-192.png', badge: 'badge-96.png', tag: 'ender-alarm', renotify: loud, silent: !loud, requireInteraction: true,
+    ...(loud ? { vibrate: [700, 200, 700, 200, 700] } : {}), actions: [{ action: 'quiet', title: 'Silence' }], data: { url: d.url || self.registration.scope } });
+  if (await isQuiet()) return show(false);
+  const me = ++ringing;
+  for (let i = 0; i < 8; i++) {
+    if (me !== ringing || await isQuiet()) return;
+    show(true).catch(() => {}); await new Promise((r) => setTimeout(r, 3000));
+  }
+}
+self.addEventListener('notificationclose', (e) => { if (e.notification.tag === 'ender-alarm') e.waitUntil(quietAlarm()); });
