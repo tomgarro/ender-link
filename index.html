@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.32.1">
+<meta name="app-version" content="1.32.2">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -475,7 +475,7 @@ M27 S10 ; report SD progress every 10 s</pre>
  const of=window.fetch.bind(window);
  const U=(q,sfx)=>'https://firestore.googleapis.com/v1/projects/'+P+'/databases/(default)/documents/ender/'+k+(sfx||'')+'?key='+KEY+q;
  let fdoc=null,fgot=0;   // second document <key>f: SD files (s), previews (h), cloud inbox address|key (sp)
- async function loadF(){if(fdoc&&Date.now()-fgot<8000)return fdoc;try{const r=await of(U('&mask.fieldPaths=s&mask.fieldPaths=h&mask.fieldPaths=sp','f'),{cache:'no-store'});if(r.ok){const f=(await r.json()).fields||{};fdoc={f:sv(f.s),pv:sv(f.h),ib:sv(f.sp)};fgot=Date.now();ls('el:f',JSON.stringify(fdoc))}}catch(e){}if(!fdoc){try{fdoc=JSON.parse(ls('el:f')||'null')}catch(e){}}return fdoc||{}}
+ async function loadF(){if(fdoc&&Date.now()-fgot<8000)return fdoc;try{const r=await of(U('&mask.fieldPaths=s&mask.fieldPaths=h&mask.fieldPaths=sp','f'),{cache:'no-store'});if(r.ok){const f=(await r.json()).fields||{};fdoc={f:sv(f.s),pv:sv(f.h),ib:sv(f.sp)||(fdoc||{}).ib||ls('el:ib')||''};if((fdoc.ib.split('|')[1]||'').length>5)ls('el:ib',fdoc.ib);fgot=Date.now();ls('el:f',JSON.stringify(fdoc))}}catch(e){}if(!fdoc){try{fdoc=JSON.parse(ls('el:f')||'null')}catch(e){}}return fdoc||{}}
  const sv=f=>f?(f.stringValue!=null?f.stringValue:f.integerValue!=null?+f.integerValue:null):null;
  let doc=null,got=0,wSent=0,inflight=null;
  const patch=(fields,extra)=>of(U(Object.keys(fields).map(f=>'&updateMask.fieldPaths='+f).join('')+'&mask.fieldPaths=t'+(extra||'')),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})});
@@ -522,7 +522,7 @@ M27 S10 ; report SD progress every 10 s</pre>
    if(path==='/api/spools')return J(d.sp||'{"rem":0,"data":{"a":"","s":[]}}');
    if(path==='/api/log')return J({seq:0,lines:[]});
    if(path==='/api/files'){if(R.F&&(Date.now()-R.Fat<15000||S&&S.fv===R.Fv))return J(R.F);fgot=0;const F=await loadF();return J(F.f||'{"live":false,"busy":false,"q":"","files":[]}')}
-   if(path==='/api/ibkey'){const F=await loadF();return T((F.ib||'').split('|')[1]||'')}
+   if(path==='/api/ibkey'){let k='';for(let i=0;i<3&&!k;i++){if(i){fgot=0;await new Promise(r=>setTimeout(r,700))}const F=await loadF();k=((F.ib||ls('el:ib')||'').split('|')[1]||'')}return T(k)}
    if(path==='/api/preview'){const F=await loadF();let pv={};try{pv=JSON.parse(F.pv||'{}')}catch(e){}const g=pv[new URLSearchParams(url.split('?')[1]).get('n')];if(!g)return J({},404);
     const bin=atob(g),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return new Response(u8,{status:200,headers:{'Content-Type':'application/octet-stream'}})}
    return J({},404)}
@@ -753,7 +753,7 @@ function etaInfo(){const e=$('etaI');if(!e||!S||S.kfn==null)return;const d=Math.
    Smart Life switch. At home the ESP32 asks the Worker for us; from outside, the page asks it directly. */
 let SCH=null,schAt=0,schSel='PLA',schPend=0;
 const schOn=()=>!!(S&&S.cfg&&S.cfg.ib&&(((S.cfg.f2==null?4294967295:S.cfg.f2)>>>0)&128));
-async function schApi(m,q){q=q||'';if(window.REMOTE){if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();return fetch(S.cfg.ib+'/sched'+q+(q?'&':'?')+'k='+encodeURIComponent(IBK),{method:m})}return fetch('/api/sched'+q,{method:m})}
+async function schApi(m,q){q=q||'';if(window.REMOTE){await ibKey();return fetch(S.cfg.ib+'/sched'+q+(q?'&':'?')+'k='+encodeURIComponent(IBK),{method:m})}return fetch('/api/sched'+q,{method:m})}
 async function schLoad(n){if(!schOn())return;try{const j=await (await schApi('GET')).json();if(j.wait){if((n||0)<5)setTimeout(()=>schLoad((n||0)+1),1500);return}SCH=j.sched||null;schAt=Date.now();schUI()}catch(e){}}
 const hm2=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 function schUI(){const b=$('schB'),p=$('schP');if(!b)return;const on=schOn();b.style.display=on?'':'none';if(on&&Date.now()-schAt>300000&&tab==='live'&&!document.hidden){schAt=Date.now();schLoad()}
@@ -822,7 +822,7 @@ function drawPv(cv,buf,mx,f){cv._b=buf;cv._f=f;const N=48,S=3,M=N*S,u=new Uint8A
  c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(o,0,0,cv.width,cv.height)}
 async function f3d(f){const g=$('ginfo');document.querySelector('nav button[data-t=v3d]').click();g.textContent='Looking for '+f.o+' in the cloud inbox…';
  try{const c=(S&&S.cfg&&S.cfg.ib)||'';if(!c)throw'Set the Cloud inbox address in Settings first';
-  const k=await (await fetch('/api/ibkey')).text(),r=await fetch(c+'/gcode?n='+encodeURIComponent(f.o)+'&k='+encodeURIComponent(k));
+  const k=await ibKey(),r=await fetch(c+'/gcode?n='+encodeURIComponent(f.o)+'&k='+encodeURIComponent(k));
   if(r.status===404)throw'No copy kept for this file (only files sent through the cloud inbox have one, for 7 days). Use "Open .gcode".';if(!r.ok)throw'Cloud inbox answered '+r.status;
   const t=await r.text();parseG(t,f.o);G.size=t.length;cacheSet(f.o,t,t.length)}catch(e){g.textContent=String(e.message||e)}}
 function noPv(cv){const c=cv.getContext('2d');c.fillStyle='#55555c';c.font='88px system-ui';c.textAlign='center';c.fillText('?',cv.width/2,cv.width*.64)}
@@ -850,7 +850,8 @@ function gThumb(t,N){const hasL=t.includes(';LAYER');let go=!hasL,skip=false,x=0
   const gx=(b-a)*sc/2,gy=(w-u)*sc/2,nl=Math.hypot(gx,gy,1),l=Math.max(0,(gx*Lx+gy*Ly+Lz)/(nl*ln)),g=Math.min(255,62+175*Math.pow(l,.9)+16*Math.max(0,l-.8)*5);
   p[o*4]=g;p[o*4+1]=g;p[o*4+2]=g*1.02;p[o*4+3]=255}
  c.putImageData(im,0,0);const out=document.createElement('canvas');out.width=out.height=N;const q=out.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(cv,0,0,N,N);return out}
-let IBK=null;
+let IBK=null;/* v1.32.2: an empty key (the cloud was slow when the app opened) is never kept; ibKey(1) asks again */
+async function ibKey(again){if(!IBK||again){const k=(await (await fetch('/api/ibkey')).text()).trim();if(k)IBK=k}return IBK||''}
 /* Smart Life switch (Tuya) through the cloud inbox Worker: works from the phone even when the printer and the ESP32 are off */
 let PW=0;const pOff=s=>!!(s&&s.remote&&(s.age>150000||s.cached));
 function pwrUI(s){const b=$('pwrB');if(!b)return;const off=pOff(s);
@@ -864,18 +865,18 @@ async function power(on){const ib=S&&S.cfg&&S.cfg.ib;if(!ib||PW)return;if(!on){c
   if(busy&&!confirm('Sure? The print will be lost.'))return;
   if(!busy&&!confirm(hot?'The hotend is at '+Math.round(s.h)+' °C and its fan will stop too (risk of clogs).\nTurn the printer off anyway?':'Turn the printer off?'))return}
  PW={on,t:Date.now()};pwrUI(S);
- try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();/* at home the ESP32 asks for us: the tablet's old Android cannot POST to the cloud */const r=await fetch(window.REMOTE?ib+'/power?on='+(on?1:0)+'&k='+encodeURIComponent(IBK):'/api/power?on='+(on?1:0),{method:'POST'});const j=await r.json().catch(()=>({}));
+ try{await ibKey();/* at home the ESP32 asks for us: the tablet's old Android cannot POST to the cloud */const go=()=>fetch(window.REMOTE?ib+'/power?on='+(on?1:0)+'&k='+encodeURIComponent(IBK||''):'/api/power?on='+(on?1:0),{method:'POST'});let r=await go();if(r.status===403&&window.REMOTE){await ibKey(1);r=await go()}const j=await r.json().catch(()=>({}));
   if(!r.ok)throw j.error||('HTTP '+r.status);toast(on?'Switch on · Ender Link checks in within a minute':'Printer switched off')}
- catch(e){PW=0;pwrUI(S);toast(String(e).includes('tuya not set')?'Link the Smart Life switch first (see Settings)':'The switch did not answer: '+e)}}
+ catch(e){PW=0;pwrUI(S);toast(String(e).includes('tuya not set')?'Link the Smart Life switch first (see Settings)':String(e).includes('bad key')?'The app could not get its cloud key. Check the connection and try again':'The switch did not answer: '+e)}}
 
 async function hdPv(cv,f){// the slicer's own picture, kept by the cloud inbox (Orca / Cura-plugin / Prusa embed one in the G-code)
- if(!f.o||!(S&&S.cfg&&S.cfg.ib))return false;try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();
+ if(!f.o||!(S&&S.cfg&&S.cfg.ib))return false;try{await ibKey();
   const r=await fetch(S.cfg.ib+'/thumb?n='+encodeURIComponent(f.o)+'&k='+encodeURIComponent(IBK));if(!r.ok)return false;
   const im=await createImageBitmap(await r.blob()),c=cv.getContext('2d'),q=Math.min(im.width,im.height);c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingQuality='high';
   c.drawImage(im,(im.width-q)/2,(im.height-q)/2,q,q,0,0,cv.width,cv.height);cv._hd=1;return true}catch(e){return false}}
 let IBK0;async function clayPv(cv,f){// own 3D render: cached in this browser, else built once from the cloud copy of the G-code
  if(!f.o)return false;const key='th2:'+f.o+'|'+f.s;let u=null;try{u=localStorage.getItem(key)}catch(e){}
- if(!u){if(!(S&&S.cfg&&S.cfg.ib)||f.s>12e6)return false;try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();
+ if(!u){if(!(S&&S.cfg&&S.cfg.ib)||f.s>12e6)return false;try{await ibKey();
   if(f.s>12582912)return false;/* the 48x48 preview will do: a small picture is not worth downloading tens of MB */
   const r=await fetch(S.cfg.ib+'/gcode?n='+encodeURIComponent(f.o)+'&k='+encodeURIComponent(IBK));if(!r.ok)return false;
   await new Promise(r=>setTimeout(r,30));const o=gThumb(await r.text(),256);if(!o)return false;u=o.toDataURL('image/png');
@@ -949,7 +950,7 @@ function fWatch(){if(tab!=='files'||!S||S.fv==null||fRun||!FL0||Date.now()-FL0<1
 function dlInfo(size){if(!S||!S.dl)return null;const a=S.dl.split('|'),p=+a[1]||0,r=+a[2]||0,f=a[3]==='1';let t=(f?'⚡ Fast · ':'')+p+'%';
  if(r>0){t+=' · '+(r/1024).toFixed(r<10240?1:0)+' KB/s';if(size){const s=size*(100-p)/100/r;t+=' · '+(s<90?Math.max(1,Math.round(s))+' s':Math.round(s/60)+' min')+' left'}}return{n:a[0],p,f,t}}
 // Cloud inbox group: what the slicer sent, with Keep / Send again / 3D / Delete
-async function clCall(path,q,post){if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();const u=S.cfg.ib+path+'?k='+encodeURIComponent(IBK)+(q||'');const r=await fetch(u,post?{method:'POST'}:undefined);if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Cloud inbox answered '+r.status);return r.json()}
+async function clCall(path,q,post){await ibKey();const go=()=>fetch(S.cfg.ib+path+'?k='+encodeURIComponent(IBK||'')+(q||''),post?{method:'POST'}:undefined);let r=await go();if(r.status===403){await ibKey(1);r=await go()}if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Cloud inbox answered '+r.status);return r.json()}
 const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 async function loadCloud(){const w=$('clw');if(!(S&&S.cfg&&S.cfg.ib)){w.style.display='none';return}
  let j;try{j=await clCall('/api/cloud')}catch(e){w.style.display='block';$('clc').textContent='No answer from the cloud';return false}
@@ -995,7 +996,7 @@ async function upRun(u){let wl=null;try{wl=navigator.wakeLock&&await navigator.w
  catch(e){if(!u.stop){u.spent=Date.now()-u.t0;u.err='Not sent: '+e.message;upDraw();toast('Could not send '+f.name)}}finally{if(wl)wl.release().catch(()=>{})}}
 addEventListener('beforeunload',e=>{if(UP.some(u=>!u.err)){e.preventDefault();e.returnValue=''}});
 $('cladd').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.gcode,.gco,.g';i.multiple=true;i.onchange=async()=>{
- try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text()}catch(e){}
+ try{await ibKey()}catch(e){}
  const l=[...i.files].map(f=>({f,name:f.name,size:f.size,done:0,t0:Date.now(),err:''}));UP.push(...l);upDraw();for(const u of l)if(!u.stop)await upRun(u)};i.click()};
 $('clrf').onclick=()=>{const b=$('clrf');if(b._n)return;busyB(b,loadCloud().then(n=>{toast(n===false?'No answer from the cloud':n?'Cloud inbox: '+n+' file'+(n===1?'':'s'):'Cloud inbox: nothing waiting');return n!==false}),400)};setInterval(()=>{if(tab==='files'&&!document.hidden)loadCloud()},6000);
 async function fSaveQ(){FPend=Date.now()+60000;renderFiles();try{const r=await post('/api/queue',{q:FQ.join(',')});if(!r.ok)throw await r.text();FPend=Date.now()+8000}catch(e){FPend=0;toast('Queue not saved: '+String(e).slice(0,60));loadFiles()}}
@@ -1232,7 +1233,7 @@ async function ghLoad(){if(!(S&&S.cfg&&S.cfg.ib)){if(!S)setTimeout(ghLoad,800);r
 function ghDraw(linked){$('ghList').innerHTML=(linked?'':'<div style="margin-bottom:8px">Not linked to Google Home yet.</div>')+GHD.map((d,i)=>'<div style="border-top:1px solid var(--ln,#26262b);padding:8px 0"><div class="sw" style="margin:0"><b style="color:var(--fg,#e8e8ea)">'+esc(d.name)+'</b> <small>'+ghRole[d.id]+'</small><input type="checkbox" data-gi="'+i+'" '+(d.on?'checked':'')+'></div><input data-gn="'+i+'" value="'+esc(d.name)+'" placeholder="'+esc(d.defName)+'" style="margin:4px 0"><input data-gk="'+i+'" value="'+esc(d.nick.join(', '))+'" placeholder="other words"></div>').join('')}
 $('ghSave').onclick=async()=>{if(!GHD)return;document.querySelectorAll('[data-gi]').forEach(e=>GHD[e.dataset.gi].on=e.checked);document.querySelectorAll('[data-gn]').forEach(e=>GHD[e.dataset.gn].name=e.value.trim()||GHD[e.dataset.gn].defName);document.querySelectorAll('[data-gk]').forEach(e=>GHD[e.dataset.gk].nick=e.value.split(',').map(x=>x.trim()).filter(Boolean));
  ghDraw(true);$('ghr').textContent='Saved · tell Google "sincronizá mis dispositivos"';
- try{if(IBK===null)IBK=await (await fetch('/api/ibkey')).text();const r=await fetch(S.cfg.ib+'/gh-devices?k='+encodeURIComponent(IBK),{method:'POST',body:JSON.stringify(GHD)});if(!r.ok)throw new Error('Cloud inbox answered '+r.status);const j=await r.json();GHD=j.devices;ghDraw(j.linked)}catch(e){$('ghr').textContent=e.message}};
+ try{await ibKey();const r=await fetch(S.cfg.ib+'/gh-devices?k='+encodeURIComponent(IBK),{method:'POST',body:JSON.stringify(GHD)});if(!r.ok)throw new Error('Cloud inbox answered '+r.status);const j=await r.json();GHD=j.devices;ghDraw(j.linked)}catch(e){$('ghr').textContent=e.message}};
 document.querySelectorAll('nav [data-t=set]').forEach(b=>b.addEventListener('click',ghLoad));
 /* v1.26.2: Android turns a slow tap into a long press and drops the click: press the button anyway, once */
 (()=>{let p=null,last=0;const C='.btn,button,.seg button';
