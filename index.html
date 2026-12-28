@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.35.0">
+<meta name="app-version" content="1.35.1">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1168,10 +1168,11 @@ document.querySelector('[data-t=tools]').addEventListener('click',loadSp);docume
 addEventListener('resize',()=>{draw();kick()});
 /* ---- v1.3: printer controls, features, countdown, kiosk, G-code cache ---- */
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
-/* Sound: one AudioContext, unlocked by the first touch (browsers block sound that no tap started) */
+/* Sound: one AudioContext. Browsers block it until the first touch; Mothership Apps (the tablet) does not, so it is also asked for when something has to sound (v1.35.1) */
+const acUp=()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume().catch(()=>{})}catch(e){}};
 let AC=null,lastPaused=false;
-addEventListener('pointerdown',()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}},{passive:true});
-function beep(){if(LS.get('sound')==='0'||!AC)return;try{[0,.25].forEach(d=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.setValueAtTime(.18,AC.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d+.2);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.22)})}catch(e){}}
+addEventListener('pointerdown',acUp,{passive:true});
+function beep(){if(LS.get('sound')==='0')return;acUp();if(!AC)return;try{[0,.25].forEach(d=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.setValueAtTime(.18,AC.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d+.2);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.22)})}catch(e){}}
 /* v1.35 alarm: while the printer waits for the filament an open page plays web/alarm.mp3 (a tune that says "Filament change" in the middle), 5 min at most.
    Silence (here, in the notice, or any touch) lasts 10 min and is shared with the notice of this phone (sw.js) and, through the ESP32, with the other screens */
 const SND=/*SND*/['0ead6603',130238]/*SND*/;let ALon=false,ALp=null,ALb=null,ALl=null;
@@ -1190,7 +1191,7 @@ function alUI(){$('alb').classList.toggle('on',ALon&&!ALq());$('alt').textConten
 const swSay=m=>{try{const c=navigator.serviceWorker&&navigator.serviceWorker.controller;if(c)c.postMessage(m)}catch(e){}};
 function alHush(local){LS.set('al:q',Date.now()+6e5);alStop();if(!local)swSay('alarm-quiet');if(!local&&S&&S.swq!=null)post0('/api/cmd',{a:'hush',v:0}).catch(()=>{})}
 function alarm(on){if(on&&S.swq&&!ALq())LS.set('al:q',Date.now()+6e5);const was=ALon;ALon=on;if(!on){if(was)alStop();return}
- if(ALq()){if(+LS.get('al:q')-Date.now()<12e4)LS.set('al:q',Date.now()+12e4);/* silenced: until this change is over */if(ALp)alStop();else alUI();return}if(LS.get('sound')==='0'){if(ALp)alStop()}else if(AC&&AC.state==='running')alPlay(300);alUI()}
+ if(ALq()){if(+LS.get('al:q')-Date.now()<12e4)LS.set('al:q',Date.now()+12e4);/* silenced: until this change is over */if(ALp)alStop();else alUI();return}if(LS.get('sound')==='0'){if(ALp)alStop()}else{acUp();if(AC&&AC.state==='running')alPlay(300)}alUI()}
 $('alq').onclick=()=>alHush();
 $('alt').onclick=()=>{if(ALp)alStop();else alPlay(17,true)};
 addEventListener('pointerdown',e=>{if(ALon&&!ALq()&&!(e.target.closest&&e.target.closest('#alq')))alHush()});
