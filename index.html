@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.34.1">
+<meta name="app-version" content="1.35.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -95,6 +95,7 @@ input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px soli
 #con{font:12.5px/1.55 ui-monospace,Consolas,monospace;background:#060607;border:1px solid var(--ln);border-radius:14px;padding:12px;height:calc(100% - 110px);overflow:auto;white-space:pre-wrap;word-break:break-all}
 #con .e{color:var(--bad)}#con .w{color:var(--hot)}#con .o{color:var(--dim)}#con .s{color:var(--bed)}
 .banner{display:none;background:#2a1616;color:#ffb4b4;border-bottom:1px solid #4a2222;padding:10px 18px;font-size:14px}
+.alb{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 16px);max-width:460px;margin:auto;display:none;align-items:center;gap:12px;padding:10px 10px 10px 18px;border-radius:16px;background:#232327;border:1px solid var(--hot);box-shadow:0 8px 28px rgba(0,0,0,.5);z-index:10;font-weight:600}.alb.on{display:flex}.alb.on+.toast{bottom:104px}.alb button{all:unset;box-sizing:border-box;cursor:pointer;margin-left:auto;min-height:48px;padding:0 20px;display:flex;align-items:center;border-radius:12px;background:var(--hot);color:#1a0d02;font-weight:700;white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#232327;color:var(--tx);border:1px solid #3b3b41;box-shadow:0 8px 28px rgba(0,0,0,.5);padding:12px 18px;border-radius:12px;font-weight:600;transition:transform .3s,opacity .3s;z-index:9;opacity:0}
 .toast.on{transform:translateX(-50%);opacity:1}
 code{background:var(--s2);border:1px solid var(--ln);border-radius:8px;padding:2px 6px;font-size:13px}
@@ -378,7 +379,11 @@ M27 S10 ; report SD progress every 10 s</pre>
   <div class="sw">Halfway and almost-done<input type="checkbox" id="s_nMile"></div>
   <div class="sw">Part ready / safe to power off<input type="checkbox" id="s_nCool"></div>
   <div class="sw">Watchdogs (temperature, stuck, lost contact)<input type="checkbox" id="s_nWatch"></div>
-  <span class="btn" id="saveN">Save</span> <span class="btn g" id="testN">Send a test</span></div>
+  <span class="btn" id="saveN">Save</span> <span class="btn g" id="testN">Send a test</span>
+  <div style="height:14px"></div>
+  <div class="sw">Filament change notices (10 min before, and when the printer waits)<input type="checkbox" data-x="256" data-n="Filament change notices"></div>
+  <div class="sw">Alarm at the filament change: music and a voice, until you silence it or load the filament<input type="checkbox" data-x="512" data-n="Filament change alarm"></div>
+  <button class="btn g" id="alt" style="margin:4px 0 0">▶ Listen</button></div>
  <div class="card rmok" id="conc"><h3>Connection</h3>
   <p style="color:var(--mu);margin:0 0 8px">How fast the phone, the tablet and Google Home hear from the printer. Each switch saves at once.</p>
   <div class="sw">Instant sync (every 1–2 s while you watch, check-in every 5 s otherwise)<input type="checkbox" data-x="1" data-n="Instant sync"></div>
@@ -419,8 +424,6 @@ M27 S10 ; report SD progress every 10 s</pre>
   <div class="sw">Resume after a power cut (needs the Ender-3 Link Marlin, from v1.25)<input type="checkbox" data-x="64" data-n="Resume after a power cut"></div>
   <div id="plrI" style="color:var(--mu);font-size:12px;margin:-2px 0 8px"></div>
   <div class="sw">Scheduled preheat (clock button in Control)<input type="checkbox" data-x="128" data-n="Scheduled preheat"></div>
-  <div class="sw">Filament change notices (10 min before, and when the printer waits)<input type="checkbox" data-x="256" data-n="Filament change notices"></div>
-  <div class="sw">Alarm at the filament change: it rings until you silence it or load the filament<input type="checkbox" data-x="512" data-n="Filament change alarm"></div>
   <div class="sw">Smart time left (learns from every print and from the pace of this one)<input type="checkbox" data-x="16" data-n="Smart time left"></div>
   <div id="etaI" style="color:var(--mu);font-size:12px;margin:-2px 0 8px"></div>
   <div class="sw">Turn the printer off when bed and hotend are cool (Smart Life switch through the Cloud inbox)<input type="checkbox" id="f_off"></div>
@@ -464,7 +467,7 @@ M27 S10 ; report SD progress every 10 s</pre>
  <label for="scht2">At</label><input id="scht2" type="time" step="300">
  <div class="ctl" style="margin-top:8px"><span class="btn g sm" data-m="30">+30 min</span><span class="btn g sm" data-m="60">+1 h</span><span class="btn g sm" data-m="120">+2 h</span></div>
  <div class="acts"><button class="btn g" id="schC" type="button" style="color:var(--bad)">Cancel it</button><button class="btn g" id="schX" type="button">Close</button><button class="btn" id="schS" type="button">Set</button></div></div></div>
-<div class="toast" id="toast"></div><div id="night"></div>
+<div class="alb" id="alb" role="alert"><span>Change the filament</span><button id="alq">🔕 Silence</button></div><div class="toast" id="toast"></div><div id="night"></div>
 <script>
 /* Remote mode (v1.4): the same page served from GitHub Pages over https talks to the printer through a
    Firestore document (ender/<key>) instead of the ESP32. Local mode (http://ender.local) is untouched. */
@@ -502,7 +505,7 @@ M27 S10 ; report SD progress every 10 s</pre>
  const wsBeat=async now=>{if(!wsUp||document.hidden||(!now&&Date.now()-wBeat<30000))return;wBeat=Date.now();try{ws.send('ping')}catch(e){}wsSend('w|'+Date.now())};
  const liveNow=()=>wsUp&&there&&Date.now()-lvAt<9000;   /* the state is coming by the channel */
  setInterval(()=>{if(wsUp&&!document.hidden)wsBeat()},5000);
- R.hm=hm;
+ R.hm=hm;R.hush=k?U('&updateMask.fieldPaths=c&updateMask.fieldPaths=w&mask.fieldPaths=t'):'';/* v1.35: the service worker silences the printer's alarm with this */
  const beat=()=>{if(document.hidden||liveNow()||Date.now()-wSent<30000)return;wSent=Date.now();patch({w:{integerValue:String(Date.now())}}).catch(()=>{})};
  async function load(force){
   if(!k)throw new Error('not linked');beat();
@@ -539,7 +542,7 @@ M27 S10 ; report SD progress every 10 s</pre>
   for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,i<20?350:1200));try{const d=await load(true);const ln=(d.r||'').split('\n').find(l=>l.indexOf(id+'|')===0);if(ln){const p=ln.split('|');return new Response(p.slice(2).join('|'),{status:+p[1]||200})}}catch(e){}}
   return new Response('Sent. Waiting for the printer to confirm…',{status:202})};
  let hidT=0;document.addEventListener('visibilitychange',()=>{clearTimeout(hidT);if(document.hidden)hidT=setTimeout(()=>{if(ws){const w=ws;ws=null;wsUp=there=false;w.close()}},20000);else{wSent=0;wsTry=0;if(ws)wsBeat(true);else wsOpen();beat()}});wsOpen();
- if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{if(R.hush)r.active.postMessage({hush:R.hush})}).catch(()=>{}));
 })();
 </script>
 <script>
@@ -1169,13 +1172,32 @@ const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:
 let AC=null,lastPaused=false;
 addEventListener('pointerdown',()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}},{passive:true});
 function beep(){if(LS.get('sound')==='0'||!AC)return;try{[0,.25].forEach(d=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.setValueAtTime(.18,AC.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d+.2);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.22)})}catch(e){}}
-/* v1.34 alarm: while the printer waits for the filament, an open page rings every 2 s until you touch the screen (then quiet for this change) */
-let ALT=0,ALq=false;
-function ring(){if(LS.get('sound')==='0'||!AC||ALq)return;try{for(let i=0;i<6;i++){const d=AC.currentTime+i*.16,o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=i%2?1320:990;g.gain.setValueAtTime(.35,d);g.gain.setValueAtTime(.35,d+.12);g.gain.linearRampToValueAtTime(0,d+.15);o.connect(g);g.connect(AC.destination);o.start(d);o.stop(d+.16)}}catch(e){}if(navigator.vibrate)try{navigator.vibrate([400,150,400])}catch(e){}}
+/* v1.35 alarm: while the printer waits for the filament an open page plays web/alarm.mp3 (a tune that says "Filament change" in the middle), 5 min at most.
+   Silence (here, in the notice, or any touch) lasts 10 min and is shared with the notice of this phone (sw.js) and, through the ESP32, with the other screens */
+const SND=/*SND*/['0ead6603',130238]/*SND*/;let ALon=false,ALp=null,ALb=null,ALl=null;
+const ALq=()=>Date.now()<(+LS.get('al:q')||0);
+function sndLoad(){return ALl||(ALl=(async()=>{const K='el:snd';let c=null;try{c=JSON.parse(LS.get(K)||'null')}catch(e){}if(c&&c.v===SND[0]&&c.d)return Uint8Array.from(atob(c.d),x=>x.charCodeAt(0));
+ const r=await fetch((window.REMOTE?'':'https://tomgarro.github.io/ender-link/')+'alarm.mp3?v='+SND[0]);if(!r.ok)throw 0;const b=new Uint8Array(await r.arrayBuffer());if(b.length!==SND[1])throw 0;
+ let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));LS.set(K,JSON.stringify({v:SND[0],d:btoa(s)}));return b})().catch(()=>{ALl=null;return null}))}
+setTimeout(sndLoad,6000);
+/* without the file (no internet yet): the same idea with four soft notes */
+function sndSoft(){const n=AC.sampleRate*4,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);[[0,523],[.3,659],[.6,784],[1.2,988]].forEach(([t,f])=>{const o=t*AC.sampleRate|0;for(let i=0;i<AC.sampleRate*1.6;i++){const s=i/AC.sampleRate;d[o+i]+=.22*Math.min(1,s/.01)*Math.exp(-s/.4)*Math.sin(6.2832*f*s)}});return b}
+async function alPlay(secs,once){if(!AC||ALp)return;const me=ALp={};if(!ALb){const r=await sndLoad();if(r)ALb=await new Promise(k=>{const p=AC.decodeAudioData(r.slice().buffer,k,()=>k(null));if(p&&p.catch)p.catch(()=>k(null))})}if(ALp!==me)return;
+ const b=ALb||sndSoft(),o=AC.createBufferSource(),g=AC.createGain(),t=AC.currentTime;o.buffer=b;if(!once){o.loop=true;if(ALb){o.loopStart=.05;o.loopEnd=16.05}}
+ g.gain.setValueAtTime(once?.8:.25,t);if(!once)g.gain.linearRampToValueAtTime(.9,t+6);o.connect(g);g.connect(AC.destination);o.start(t,ALb?.05:0);o.stop(t+(once?Math.min(secs,b.duration):secs));me.o=o;me.g=g;o.onended=()=>{if(ALp===me){ALp=null;if(!once&&ALon)alHush(true);else alUI()}};alUI()}
+function alStop(){const p=ALp;ALp=null;if(p&&p.o)try{p.g.gain.cancelScheduledValues(0);p.g.gain.setValueAtTime(0,AC.currentTime);p.o.stop()}catch(e){}alUI()}
+function alUI(){$('alb').classList.toggle('on',ALon&&!ALq());$('alt').textContent=ALp&&ALp.o?'■ Stop':'▶ Listen'}
+const swSay=m=>{try{const c=navigator.serviceWorker&&navigator.serviceWorker.controller;if(c)c.postMessage(m)}catch(e){}};
+function alHush(local){LS.set('al:q',Date.now()+6e5);alStop();if(!local)swSay('alarm-quiet');if(!local&&S&&S.swq!=null)post0('/api/cmd',{a:'hush',v:0}).catch(()=>{})}
+function alarm(on){if(on&&S.swq&&!ALq())LS.set('al:q',Date.now()+6e5);const was=ALon;ALon=on;if(!on){if(was)alStop();return}
+ if(ALq()){if(+LS.get('al:q')-Date.now()<12e4)LS.set('al:q',Date.now()+12e4);/* silenced: until this change is over */if(ALp)alStop();else alUI();return}if(LS.get('sound')==='0'){if(ALp)alStop()}else if(AC&&AC.state==='running')alPlay(300);alUI()}
+$('alq').onclick=()=>alHush();
+$('alt').onclick=()=>{if(ALp)alStop();else alPlay(17,true)};
+addEventListener('pointerdown',e=>{if(ALon&&!ALq()&&!(e.target.closest&&e.target.closest('#alq')))alHush()});
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='alarm-quiet'){LS.set('al:q',Date.now()+6e5);alStop()}
+ else if(e.data==='alarm-heard?'&&e.ports[0])e.ports[0].postMessage(!!(ALp&&ALp.o&&AC.state==='running'))});
 let PIT=0;/* egg: docs/EASTER_EGGS.md */
 function pit(on){if(on){if(!PIT)PIT=Date.now();return}if(!PIT)return;const t=Math.round((Date.now()-PIT)/1000),b=+LS.get('pit')||0;PIT=0;if(t<20||t>300||!S||S.st!=='printing'||LS.get('noegg')==='1')return;if(!b||t<b)LS.set('pit',t);toast('🏁 Pit stop: '+t+' s'+(b?t<b?' · new record':' · record '+b+' s':''))}
-function alarm(on){if(!on){clearInterval(ALT);ALT=0;ALq=false}else if(!ALT){ring();ALT=setInterval(ring,2000)}}
-addEventListener('pointerdown',()=>{if(ALT)ALq=true});
 const ctlRes=t=>toast(t);
 async function cmd(a,v){if(S&&!S.cfg.tx){ctlRes('Sending is off. Turn it on in Settings → Printer (pin 2 → GPIO7 wired).');return false}
  const o=a==='pause'?{paused:true}:a==='resume'?{paused:false}:a==='hot'?{ht:+v}:a==='bed'?{bt:+v}:{},t0=performance.now();optSet(o);
