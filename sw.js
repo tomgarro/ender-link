@@ -46,6 +46,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(logPush(d).catch(() => {}));
   if (d.tag === 'ender-alarm') return e.waitUntil(ringAlarm(d));
   e.waitUntil(self.registration.showNotification(d.title || APP, {
     body: d.body || '', icon: d.icon || 'icon-192.png', badge: 'badge-96.png',
@@ -101,3 +102,10 @@ self.addEventListener('message', (e) => {
   if (e.data === 'alarm-quiet') e.waitUntil(quietAlarm(false));
   else if (e.data && e.data.hush) e.waitUntil(caches.open(AL).then((c) => c.put('hush', new Response(e.data.hush))));
 });
+/* v1.36: how long each notice took to get here. The tag carries the time the printer made it (seconds x 16). Shown in Settings > This phone */
+async function logPush(d) {
+  const m = /^ender-(\d{9,})$/.exec(d.tag || ''), t = m ? Math.floor(+m[1] / 16) : 0, now = Date.now() / 1000;
+  if (t < 1.7e9 || t > now + 600) return;
+  const c = await caches.open('ender-log'), r = await c.match('late'), a = r ? await r.json() : [];
+  a.push([Math.round(now), Math.max(0, Math.round(now - t))]); await c.put('late', new Response(JSON.stringify(a.slice(-10))));
+}

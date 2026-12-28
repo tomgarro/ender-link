@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.35.1">
+<meta name="app-version" content="1.36.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -373,6 +373,7 @@ M27 S10 ; report SD progress every 10 s</pre>
   <p style="color:var(--mu);margin:0 0 10px">Printer notifications on this phone: print started, halfway, finished, ready to print, problems. Works best with Ender Link added to the home screen.</p>
   <div class="sw">Notifications <b id="pnState" style="font-weight:600">…</b></div>
   <span class="btn" id="pnBtn">Turn on</span> <span class="btn g" id="pnTest">Send a test</span>
+  <div id="pnLate" style="color:var(--mu);font-size:13px;margin-top:12px"></div>
   <p style="color:var(--dim);margin:14px 0 0;font-size:13px">Printer settings, console, files and firmware are only at home: open http://ender.local on the same Wi-Fi.</p></div>
  <div class="card rmok"><h3>Notifications</h3>
   <label class="hm">ntfy topic</label><input id="s_topic" class="hm">
@@ -951,6 +952,10 @@ function fWatch(){if(tab!=='files'||!S||S.fv==null||fRun||!FL0||Date.now()-FL0<1
  const tog=async()=>{const st=await TomPush.state();try{if(st==='on'){await TomPush.disable();LS.set('pn:off','1');toast('Notifications off on this phone')}
   else if(st==='install-first')toast('Add Ender Link to the home screen first');else if(st==='denied')toast('Notifications are blocked for this site in the browser settings');
   else{await TomPush.enable('tom');LS.set('pn:off','0');LS.set('pn:t',String(Date.now()));toast('Done: this phone gets the printer’s notifications')}}catch(e){toast(e.message==='denied'?'Permission not given':'Could not turn them on')}ref()};
+ /* v1.36: notices that came late = Android had the browser asleep */
+ const late=async()=>{try{const r=await (await caches.open('ender-log')).match('late'),a=r?(await r.json()).filter(x=>Date.now()/1000-x[0]<1209600):[];if(!a.length)return;const w=Math.max(...a.map(x=>x[1])),d=x=>x<90?x+' s':x<5400?Math.round(x/60)+' min':Math.round(x/3600)+' h';
+  $('pnLate').textContent='The last notice took '+d(a[a.length-1][1])+' to arrive'+(w>=90?'; the slowest of the last '+a.length+', '+d(w)+'. Android is probably putting the browser to sleep: in the phone’s Settings → Apps → Chrome → Battery, choose Unrestricted, and the same in Ender Link.':'.')}catch(e){}};
+ late();document.querySelector('[data-t=set]').addEventListener('click',late);
  b.onclick=tog;$('pnBtn').onclick=tog;$('pnTest').onclick=async()=>{await post('/api/notify-test');toast('Test sent: it arrives in a few seconds')}})();
 // Upload progress from S.dl = "name|pct|bytes per second|fast"
 function dlInfo(size){if(!S||!S.dl)return null;const a=S.dl.split('|'),p=+a[1]||0,r=+a[2]||0,f=a[3]==='1';let t=(f?'⚡ Fast · ':'')+p+'%';
