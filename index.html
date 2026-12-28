@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.36.0">
+<meta name="app-version" content="1.37.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -594,7 +594,7 @@ function render(){if(S){art(S);pwrUI(S)}
  $('file').textContent=s.file||(live?'Print in progress':s.st==='done'?'Last print':'Waiting for the printer');
  $('empty').style.display=live||s.st==='done'?'none':'block';
  $('el').textContent=s.el?fmt(s.el):'—';
- const pe=s.bp>1?s.bp:p;const wt=s.st==='printing'&&s.lsrc==='wait'&&s.left<0&&((s.cfg.f2==null?4294967295:s.cfg.f2)>>>0)&16;$('leftl').textContent='Time left'+(s.st==='printing'&&s.left>=0&&LSRC[s.lsrc]?' · '+LSRC[s.lsrc]:'');
+ const pe=s.bp>1?s.bp:p;const wt=s.st==='printing'&&s.lsrc==='wait'&&s.left<0&&((s.cfg.f2==null?4294967295:s.cfg.f2)>>>0)&16;$('leftl').textContent='Time left'+(s.st==='printing'&&s.left>=0&&LSRC[s.lsrc]?' · '+(Math.floor(s.left/60)===88&&LS.get('noegg')!=='1'?'88 ⚡ flux capacitor on':LSRC[s.lsrc]):'');
  if(wt){$('left').textContent='Learning…';$('eta').textContent='—'}else if(s.st==='printing'&&(s.left>=0||pe>1&&pe<100)){const left=s.left>=0?s.left:s.el*(100-pe)/pe;eggEta(s,left);$('left').textContent=fmt(left);cdCheck(left);$('eta').textContent=new Date(Date.now()+left*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
  else{$('left').textContent=s.st==='done'?'Done':'—';$('eta').textContent='—'}
  if(window.TomStatus){const pr=s.st==='printing'||s.st==='heating',T=(s.h||0).toFixed(0)+'° / '+(s.b||0).toFixed(0)+'°';TomStatus.set(pr?[['',$('pct').textContent+(s.pct>=99&&LS.get('noegg')!=='1'?' ✦':'')],['Left',$('left').textContent],['',T]]:[['',LBL[s.st]||''],['',T]])}
