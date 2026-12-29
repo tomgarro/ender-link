@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.44.0">
+<meta name="app-version" content="1.45.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -458,6 +458,12 @@ M27 S10 ; report SD progress every 10 s</pre>
   <div id="dev" style="color:var(--mu)"></div>
   <span class="btn g" id="demoB">Demo print</span> <span class="btn g" id="rst">Restart</span> <span class="btn g" id="clr">Reset odometer</span>
   <label>Firmware update (.bin)</label><input type="file" id="fw" accept=".bin"><span class="btn g" id="upd">Upload</span></div>
+ <div class="card"><h3>Backup</h3>
+  <p style="color:var(--mu);margin:0 0 8px">Spools, History, what it learnt and your settings, in one file. If the board ever dies, it all goes back into the new one. The files of the SD card and their pictures are not in it.</p>
+  <div class="sw">Include the keys and the Wi-Fi password<input type="checkbox" id="bk_k"></div>
+  <small style="color:var(--mu);display:block;margin-bottom:8px">With them, the phone and the slicer keep working without setting anything up again. Whoever has that file can control the printer: keep it to yourself.</small>
+  <span class="btn" id="bk_g">Save a backup</span> <label class="btn g" style="margin:0">Restore…<input type="file" id="bk_f" accept=".txt" style="display:none"></label>
+  <div class="res" id="bk_r" style="display:none"></div></div>
  <div class="card" id="wfc"><h3>Wi-Fi</h3>
   <div class="wfg"><div><small>Signal now</small><b class="num" id="wf_r">—</b><small id="wf_rq">&nbsp;</small></div><div><small>Last hour</small><b class="num" id="wf_a">—</b><small id="wf_ax">&nbsp;</small></div><div><small>Drops</small><b class="num" id="wf_d">—</b><small id="wf_dx">&nbsp;</small></div><div><small>Offline</small><b class="num" id="wf_o">—</b><small id="wf_ox">&nbsp;</small></div></div>
   <canvas id="wf_cv" height="56" style="width:100%;height:56px;display:block;margin:6px 0 2px"></canvas>
@@ -1296,6 +1302,14 @@ function kioskApply(){const k=LS.get('kiosk')==='1',h=new Date().getHours();docu
 $('kx').onclick=()=>{document.body.classList.add('menu');clearTimeout($('kx')._t);$('kx')._t=setTimeout(()=>document.body.classList.remove('menu'),20000)};
 document.addEventListener('visibilitychange',kioskApply);kioskApply();setInterval(kioskApply,60000);
 /* Feature switches: firmware ones as bits, screen ones (sound, kiosk, countdown) stay on this device */
+/* v1.45 backup (home only) */
+$('bk_g').onclick=async()=>{const k=$('bk_k').checked;try{const r=await fetch('/api/backup'+(k?'?keys=1':''));const t=await r.text();if(!r.ok||!/^Ender Link backup\t/.test(t))throw 0;
+ const a=document.createElement('a'),d=new Date();a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download='ender-link-backup-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+(k?'-with-keys':'')+'.txt';document.body.appendChild(a);a.click();a.remove();LS.set('bk',Date.now());bkSay('Saved in Downloads')}catch(e){bkSay('The printer did not send it')}};
+const bkSay=t=>{const e=$('bk_r');e.style.display='';e.textContent=t};
+$('bk_f').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const L=(await f.text()).split(/\r?\n/),h=L.shift().split('\t');if(h[0]!=='Ender Link backup')return bkSay('That is not an Ender Link backup');
+ const R=L.filter(Boolean),d=+h[2]?new Date(h[2]*1000).toLocaleDateString():'?';if(!confirm('Restore the backup of '+d+'?\nIt replaces the spools, the History and the settings of now'+(R.some(l=>/^cfg\ts\tck\t/.test(l))?', keys and Wi-Fi included':'')+'.'))return;
+ let n=0;for(const l of R){bkSay('Restoring… '+Math.round(n/R.length*100)+' %');let ok=0,m='';for(let i=0;i<4&&!ok;i++)try{const r=await fetch('/api/restore',{method:'POST',body:new URLSearchParams({l})});m=await r.text();if(r.status===409){return bkSay(m+': try again when it is free')}ok=r.ok||r.status===400}catch(x){await new Promise(k=>setTimeout(k,800))}if(!ok)return bkSay('It stopped answering at '+n+' of '+R.length+'. Restore it again: nothing breaks by repeating it.');n++}
+ bkSay('Done. Ender Link restarts now.');['c:sp','c:hist'].forEach(k=>localStorage.removeItem(k));fetch('/api/reboot',{method:'POST'}).catch(()=>{});setTimeout(()=>location.reload(),9000)};
 $('saveF').onclick=async()=>{const bit=(id,b)=>$(id).checked?b:0;const feat=bit('f_pause',1)|bit('f_runout',2)|(S&&S.cfg.feat&4)|bit('f_tl',8)|(S&&S.cfg.feat&16);
  const okUrl=u=>!u||/^http:\/\//.test(u);if(!okUrl($('s_offUrl').value.trim())||!okUrl($('s_camUrl').value.trim()))return toast('URLs must start with http://');
  await post('/api/feat',{feat,offUrl:$('s_offUrl').value.trim(),camUrl:$('s_camUrl').value.trim()});
