@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.37.0">
+<meta name="app-version" content="1.38.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -267,7 +267,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
   </div>
   <div class="card" id="ctlc"><h3>Control</h3>
    <div class="ctl"><span class="btn g" data-a="pause">Pause</span><span class="btn g" data-a="resume" id="resB">Resume</span><span class="btn g" data-a="cancel" style="color:var(--bad)">Cancel</span><span class="btn g" id="pwrB" style="display:none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-2px"><path d="M12 3v8M6.6 6.6a8 8 0 1 0 10.8 0"/></svg>&nbsp;<b id="pwrL" style="font-weight:500">Turn on</b></span>
-    <span style="flex:1"></span><span class="btn g sm" data-p="PLA" title="210 / 60 °C">PLA</span><span class="btn g sm" data-p="PETG" title="235 / 80 °C">PETG</span><span class="btn g sm" data-p="ABS" title="245 / 100 °C">ABS</span><span class="btn g sm" id="schB" title="Preheat later" aria-label="Preheat later" style="display:inline-flex;align-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 4 2.5 6.5M19 4l2.5 2.5"/></svg></span></div>
+    <span style="flex:1"></span><span class="btn g sm" data-p="SPOOL" id="spH" style="display:none;max-width:150px"><i class="dot" style="margin-right:6px"></i><span id="spHn" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></span><span class="btn g sm" data-p="PLA" title="210 / 60 °C">PLA</span><span class="btn g sm" data-p="PETG" title="235 / 80 °C">PETG</span><span class="btn g sm" data-p="ABS" title="245 / 100 °C">ABS</span><span class="btn g sm" id="schB" title="Preheat later" aria-label="Preheat later" style="display:inline-flex;align-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 4 2.5 6.5M19 4l2.5 2.5"/></svg></span></div>
    <div id="schP" style="display:none;color:var(--hot);font-size:13px;margin:-4px 0 6px;cursor:pointer"></div>
    <div class="slide"><label>Hotend</label><input type="range" id="sh" min="0" max="260" step="5" value="0" style="accent-color:var(--hot)"><b class="num" id="shv">off</b></div>
    <div class="slide"><label>Bed</label><input type="range" id="sb" min="0" max="110" step="5" value="0" style="accent-color:var(--bed)"><b class="num" id="sbv">off</b></div>
@@ -463,6 +463,15 @@ M27 S10 ; report SD progress every 10 s</pre>
  <label for="hedn">Name</label><input id="hedn" maxlength="60" autocomplete="off">
  <label>How did it come out?</label><div class="seg"><button type="button" data-r="ok">✓ Good</button><button type="button" data-r="fail">✕ Failed</button></div>
  <div class="acts"><button class="btn g" id="hedp" type="button" title="Starts this file again from the SD">▶ Print again</button><button class="btn g" id="hedx" type="button">Cancel</button><button class="btn" id="heds" type="button">Save</button></div></div></div>
+<div class="hed" id="spe" role="dialog" aria-modal="true" aria-labelledby="spet"><div class="card"><h3 id="spet">Edit spool</h3><p class="sub">A new name also corrects the prints in History.</p>
+ <div class="two" style="gap:0 10px"><div style="grid-column:1/-1"><label for="e_n">Name</label><input id="e_n" maxlength="28" autocomplete="off"></div>
+ <div><label for="e_t">Type</label><select id="e_t"></select></div><div><label for="e_c">Colour</label><input id="e_c" type="color" style="padding:4px;height:44px"></div>
+ <div><label for="e_rem">Left on it (g)</label><input id="e_rem" type="number" inputmode="decimal"></div><div><label for="e_w">Full, net (g)</label><input id="e_w" type="number" inputmode="decimal"></div>
+ <div><label for="e_e">Empty spool (g)</label><input id="e_e" type="number" inputmode="decimal"></div><div><label for="e_p">Price</label><input id="e_p" type="number" inputmode="decimal"></div>
+ <div><label for="e_th">Hotend °C</label><input id="e_th" type="number" inputmode="numeric"></div><div><label for="e_tb">Bed °C</label><input id="e_tb" type="number" inputmode="numeric"></div>
+ <div style="grid-column:1/-1"><label for="e_nt">Notes</label><input id="e_nt" maxlength="80" autocomplete="off" placeholder="Shop, batch, how it prints…"></div></div>
+ <div class="ctl" style="margin-top:12px"><button class="btn g" id="e_dup" type="button">Duplicate</button><button class="btn g" id="e_del" type="button" style="color:var(--bad)">Delete</button></div>
+ <div class="acts"><button class="btn g" id="e_x" type="button">Cancel</button><button class="btn" id="e_ok" type="button">Save</button></div></div></div>
 <div class="hed" id="sch" role="dialog" aria-modal="true" aria-labelledby="scht"><div class="card"><h3 id="scht">Preheat later</h3><p class="sub" id="schm">The printer must be on, or plugged into the Smart Life switch (it switches it on).</p>
  <label>Preset</label><div class="seg sch3"><button type="button" data-v="PLA">PLA</button><button type="button" data-v="PETG">PETG</button><button type="button" data-v="ABS">ABS</button></div>
  <label for="scht2">At</label><input id="scht2" type="time" step="300">
@@ -764,9 +773,9 @@ async function schApi(m,q){q=q||'';if(window.REMOTE){await ibKey();return fetch(
 async function schLoad(n){if(!schOn())return;try{const j=await (await schApi('GET')).json();if(j.wait){if((n||0)<5)setTimeout(()=>schLoad((n||0)+1),1500);return}SCH=j.sched||null;schAt=Date.now();schUI()}catch(e){}}
 const hm2=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 function schUI(){const b=$('schB'),p=$('schP');if(!b)return;const on=schOn();b.style.display=on?'':'none';if(on&&Date.now()-schAt>300000&&tab==='live'&&!document.hidden){schAt=Date.now();schLoad()}
- const v=on&&SCH&&SCH.at>Date.now()-60000?SCH:null;p.style.display=v?'':'none';if(v)p.textContent='Scheduled: preheat '+(v.p==='last'?(S.lp||'last preset'):v.p)+' at '+hm2(v.at)+(new Date(v.at).toDateString()!==new Date().toDateString()?' tomorrow':'')}
+ const v=on&&SCH&&SCH.at>Date.now()-60000?SCH:null;p.style.display=v?'':'none';if(v)p.textContent='Scheduled: preheat '+(v.p==='last'?(S.lp==='SPOOL'?'the spool on it':S.lp||'last preset'):v.p)+' at '+hm2(v.at)+(new Date(v.at).toDateString()!==new Date().toDateString()?' tomorrow':'')}
 function schSeg(){document.querySelectorAll('#sch .sch3 button').forEach(x=>{x.classList.toggle('on',x.dataset.v===schSel);x.setAttribute('aria-pressed',x.dataset.v===schSel)})}
-function schOpen(){schSel=(SCH&&SCH.p!=='last'&&SCH.p)||S.lp||'PLA';schSeg();const t=SCH&&SCH.at>Date.now()?new Date(SCH.at):new Date(Date.now()+3600000);$('scht2').value=String(t.getHours()).padStart(2,'0')+':'+String(Math.round(t.getMinutes()/5)*5%60).padStart(2,'0');
+function schOpen(){schSel=(SCH&&SCH.p!=='last'&&SCH.p)||(S.lp==='SPOOL'?'last':S.lp)||'PLA';schSeg();const t=SCH&&SCH.at>Date.now()?new Date(SCH.at):new Date(Date.now()+3600000);$('scht2').value=String(t.getHours()).padStart(2,'0')+':'+String(Math.round(t.getMinutes()/5)*5%60).padStart(2,'0');
  $('schC').style.display=SCH&&SCH.at>Date.now()?'':'none';$('sch').classList.add('on')}
 function schWhen(){const [h,m]=($('scht2').value||'').split(':').map(Number);if(isNaN(h))return 0;const d=new Date();d.setHours(h,m,0,0);if(d.getTime()<Date.now()-60000)d.setDate(d.getDate()+1);return d.getTime()}
 $('schB').onclick=schOpen;$('schP').onclick=schOpen;$('schX').onclick=()=>$('sch').classList.remove('on');$('sch').onclick=e=>{if(e.target.id==='sch')$('sch').classList.remove('on')};
@@ -802,7 +811,7 @@ $('testN').onclick=async()=>{await post('/api/notify-test');toast('Test sent —
 $('saveI').onclick=async()=>{const o={ib:$('s_ib').value.trim()};if($('s_ik').value)o.ik=$('s_ik').value.trim();const r=await post('/api/config',o);if(r.ok){S=await r.json();$('s_ik').value='';$('ibr').textContent='Saved';toast('Saved')}else $('ibr').textContent=await r.text()};
 $('saveK').onclick=async()=>{const r=await post('/api/config',{keepM:$('s_keep').value});if(r.ok){S=await r.json();$('keepr').textContent='Saved';toast('Saved')}else $('keepr').textContent=await r.text()};
 $('saveR').onclick=async()=>{const v=[0,1,2,3,4,5].map(i=>$('pr'+i).value).join(',');const r=await post('/api/config',{pre:v});if(r.ok){S=await r.json();$('prr').textContent='Saved';toast('Presets saved');titles()}else $('prr').textContent=await r.text()};
-const titles=()=>{if(!S||!S.pre)return;document.querySelectorAll('[data-p]').forEach(b=>{const i=['PLA','PETG','ABS'].indexOf(b.dataset.p);b.title=S.pre[2*i]+' / '+S.pre[2*i+1]+' °C'+(S.lp===b.dataset.p?' · Ok Google, precalentar':'');b.classList.toggle('lp',S.lp===b.dataset.p)})};
+const titles=()=>{if(!S||!S.pre)return;document.querySelectorAll('[data-p]').forEach(b=>{const i=['PLA','PETG','ABS'].indexOf(b.dataset.p);if(i>=0)b.title=S.pre[2*i]+' / '+S.pre[2*i+1]+' °C'+(S.lp===b.dataset.p?' · Ok Google, precalentar':'');b.classList.toggle('lp',S.lp===b.dataset.p)})};
 $('saveP').onclick=async()=>{if($('s_tx').checked&&!S.cfg.tx&&!confirm('Only turn this on if pin 2 of the CH340G is wired to GPIO7. While on, avoid using the printer USB port at the same time.')){$('s_tx').checked=false;return}
  await post('/api/config',{name:$('s_name').value.trim()||'Ender 3',watts:$('s_watts').value,price:$('s_price').value,baud:$('s_baud').value,tx:b1($('s_tx').checked)});toast('Saved')};
 
@@ -1138,11 +1147,26 @@ function drawSp(){const L=$('slist');L.innerHTML='';if(!SP.s.length){L.innerHTML
   r.innerHTML='<span class="grade" style="background:'+x.c+'"></span><div><div class="n"></div><div class="bar"><i style="width:'+pc+'%;background:'+x.c+'"></i></div></div><small class="num"></small><span style="display:flex;gap:6px"></span>';
   r.children[1].firstChild.textContent=x.n+' · '+x.t+(on?'  ·  on the printer':'');const left=Math.max(0,x.rem-(on?spUsed():0));r.querySelector('.bar i').style.width=Math.min(100,left/x.w*100)+'%';r.children[2].textContent=Math.round(left)+' g · '+gToM(left,x.t).toFixed(0)+' m';r.classList.add('sprow');if(on)r.id='spon';
   const B=(t,f)=>{const b=document.createElement('span');b.className='btn g';b.style.margin='0';b.style.padding='0 12px';b.textContent=t;b.onclick=f;r.children[3].appendChild(b)};
-  if(!on)B('Use',()=>useSp(x,'Now using '+x.n));B('Duplicate',()=>dupSp(x));
+  if(!on)B('Use',()=>useSp(x,'Now using '+x.n));B('Edit',()=>spEdit(x));
   B('Weigh',async()=>{const w=prompt('Spool weight on the scale now (g):');if(!w)return;x.rem=Math.max(0,+w-x.e);if(on)spRem=x.rem;const mid=on&&spUsed()>0;if(mid)S.fil.used=0;await saveSp(mid?{base:1}:{});toast('Updated: '+Math.round(x.rem)+' g');drawSp()});
-  B('✕',async()=>{if(!confirm('Delete '+x.n+'?'))return;SP.s=SP.s.filter(y=>y!==x);if(SP.b===x.id)SP.b='';if(SP.k===x.id)SP.k='';if(on){SP.a='';spRem=0}await saveSp();drawSp()});L.appendChild(r)});
+  if(x.nt||x.th){const m=document.createElement('small');m.style.cssText='display:block;margin-top:4px';m.textContent=[x.th?x.th+' / '+(x.tb||0)+' °C':'',x.nt||''].filter(Boolean).join(' · ');r.children[1].appendChild(m)}L.appendChild(r)});
  const q=$('spb');if(document.activeElement!==q){q.innerHTML='';[{id:'',n:'The same spool'},...SP.s].forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.t?x.n+' · '+x.t:x.n;q.appendChild(o)});q.value=SP.s.some(x=>x.id===SP.b)?SP.b:''}$('spbB').style.display=SP.s.length>1?'':'none';
- if(S)$('s_gph').value=S.fil.gph;spJob()}
+ if(S)$('s_gph').value=S.fil.gph;spJob();spBtn()}
+/* v1.38 edit a spool by hand; the ESP32 changes the old name in History too */
+let SPE=null;const spFull=x=>x.n+' '+x.t;
+function spEdit(x){SPE=x;$('e_t').innerHTML=$('n_t').innerHTML;const on=x.id===SP.a,i=/PETG/.test(x.t)?2:/AB?S/.test(x.t)?4:0,V={n:x.n,t:x.t,c:x.c,rem:Math.round(Math.max(0,x.rem-(on?spUsed():0))),w:x.w,e:x.e,p:x.p||'',th:x.th||'',tb:x.tb||'',nt:x.nt||''};
+ for(const k in V)$('e_'+k).value=V[k];SPE_r=$('e_rem').value;if(S&&S.pre){$('e_th').placeholder=S.pre[i];$('e_tb').placeholder=S.pre[i+1]}$('spe').classList.add('on')}
+let SPE_r='';const speX=()=>{$('spe').classList.remove('on');SPE=null};
+$('e_x').onclick=speX;$('spe').onclick=e=>{if(e.target.id==='spe')speX()};
+$('e_dup').onclick=()=>{const x=SPE;speX();dupSp(x)};
+$('e_del').onclick=async()=>{const x=SPE;if(!confirm('Delete '+x.n+'?'))return;speX();SP.s=SP.s.filter(y=>y!==x);if(SP.b===x.id)SP.b='';if(SP.k===x.id)SP.k='';if(SP.a===x.id){SP.a='';spRem=0}drawSp();await saveSp()};
+$('e_ok').onclick=async()=>{const x=SPE,g=k=>$('e_'+k).value.trim(),was=spFull(x),th=+g('th'),tb=+g('tb'),on=x.id===SP.a;if(!g('n'))return toast('It needs a name');
+ if(th&&(th<150||th>260)||tb<0||tb>110)return toast('Hotend 150 to 260 °C, bed up to 110 °C');if(SP.s.some(y=>y!==x&&y.n===g('n')&&y.t===g('t')))return toast('There is another spool with that name');
+ const old=Object.assign({},x),mid=on&&spUsed()>0&&g('rem')!==SPE_r;x.n=g('n');x.t=g('t');x.c=g('c');x.w=+g('w')||1000;x.e=+g('e')||0;x.p=+g('p')||0;x.nt=g('nt');x.th=th;x.tb=tb;['nt','th','tb'].forEach(k=>{if(!x[k])delete x[k]});if(g('rem')!==SPE_r){x.rem=Math.max(0,+g('rem')||0);if(on)spRem=x.rem;if(mid)S.fil.used=0}
+ const now=spFull(x);if(on&&S&&S.fil){S.fil.name=now;S.fil.rem=x.rem}if(was!==now)hist.forEach(h=>{if(h.sp===was.slice(0,30))h.sp=now.slice(0,30)});
+ speX();drawSp();spBtn();const ex=mid?{base:1}:{};if(was!==now){ex.was=was;ex.now=now}if(await saveSp(ex))toast('Saved: '+x.n);else{Object.assign(x,old);drawSp()}};
+/* the spool's own temperatures, one button in Control */
+function spBtn(){const a=SP.s.find(x=>x.id===SP.a),b=$('spH');b.style.display=a&&a.th?'':'none';if(a&&a.th){$('spHn').textContent=a.n;b.firstChild.style.background=a.c;b.title=a.th+' / '+(a.tb||0)+' °C'}}
 $('spb').onchange=async e=>{SP.b=e.target.value;const x=SP.s.find(y=>y.id===SP.b);e.target.blur();if(await saveSp())toast(x?'At a change: '+x.n:'One spool per print')};
 /* v1.27: grams the print in progress has taken from the spool on the printer (the ESP32 settles them when it ends) */
 const spUsed=()=>S&&S.st==='printing'&&S.fil&&S.fil.used>0?S.fil.used:0;
@@ -1211,7 +1235,7 @@ async function cmd(a,v){if(S&&!S.cfg.tx){ctlRes('Sending is off. Turn it on in S
 const zap=t0=>window.REMOTE&&performance.now()-t0<200&&LS.get('noegg')!=='1'?' ⚡':'';/* egg: docs/EASTER_EGGS.md */
 $('pwrB').onclick=()=>{if(S)power(pOff(S))};
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a==='cancel'&&!confirm('Cancel this print? Heaters turn off.'))return;cmd(a)});
-document.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(S&&!S.cfg.tx)return ctlRes('Sending is off (Settings → Printer).');let o={};if(S){S.lp=b.dataset.p;titles();const i={PLA:0,PETG:2,ABS:4}[S.lp];if(S.pre)o={ht:+S.pre[i],bt:+S.pre[i+1]};optSet(o)}const r=await post('/api/preset',{p:b.dataset.p});const t=await r.text();if(!r.ok)optUndo(o);ctlRes(r.ok?(/^Queued/.test(t)?t:'✓ '+b.dataset.p+' heating'):t)});
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(S&&!S.cfg.tx)return ctlRes('Sending is off (Settings → Printer).');let o={};if(S){S.lp=b.dataset.p;titles();const i={PLA:0,PETG:2,ABS:4}[S.lp],a=SP.s.find(x=>x.id===SP.a);if(i==null){if(a&&a.th)o={ht:a.th,bt:a.tb||0}}else if(S.pre)o={ht:+S.pre[i],bt:+S.pre[i+1]};optSet(o)}const r=await post('/api/preset',{p:b.dataset.p});const t=await r.text();if(!r.ok)optUndo(o);ctlRes(r.ok?(/^Queued/.test(t)?t:'✓ '+(b.dataset.p==='SPOOL'?$('spHn').textContent:b.dataset.p)+' heating'):t)});
 /* Sliders follow the printer's real targets unless you are touching them */
 let drag=0;
 const sl=(id,out,send,lbl)=>{const e=$(id);e.oninput=()=>{drag=Date.now();$(out).textContent=lbl(+e.value)};e.onchange=()=>{drag=Date.now();send(+e.value)}};
