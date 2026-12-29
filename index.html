@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.43.0">
+<meta name="app-version" content="1.44.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -606,7 +606,7 @@ $('f_off').onchange=async()=>{const e=$('f_off'),on=e.checked;if(on&&!(S.cfg.off
  const r=await post('/api/config',{feat:S.cfg.feat&15});if(!r.ok){S.cfg.feat=old;e.checked=!on;toast('Not saved')}else toast(on?'It will turn off by itself after a print':'It stays on after a print')};
 function offUI(s){const v=s.off,on=v!=null&&v!==-1&&(s.st==='printing'||s.st==='done');$('offC').style.display=on?'flex':'none';if(!on)return;
  $('offT').textContent=v===-2?'It stays on after this print':v>0?'Turning off in '+fmt(v):s.st==='done'?'Turns off by itself when it cools':'When it ends and cools, it turns off by itself';$('offB').textContent=v===-2?'Turn it off':v>0?'Keep it on':'Not this time'}
-$('offB').onclick=async()=>{const old=S.off,no=old!==-2;S.off=no?-2:0;offUI(S);const r=await post('/api/cmd',{a:'offno',v:no?1:0});if(!r.ok){S.off=old;offUI(S);toast(await r.text())}};
+$('offB').onclick=async()=>{const no=S.off!==-2,o={off:no?-2:0};optSet(o);const r=await post('/api/cmd',{a:'offno',v:no?1:0});if(!r.ok){optUndo(o);toast(await r.text())}};
 /* v1.42 tune while it prints: the number changes at once, the last one is sent when you stop tapping */
 const TN={speed:0,flow:1,zstep:2},tnQ={};
 function tnUI(s){const on=s.st==='printing'&&!!s.tn&&s.cfg.tx;$('tnD').style.display=on?'':'none';if(!on)return;const t=s.tn.slice();for(const k in tnQ)t[TN[k]]=tnQ[k].v;
@@ -618,8 +618,8 @@ const tnSend=async k=>{const q=tnQ[k],v=q.v;let r=null,left=q.d,ok=true;q.d=0;/*
 document.querySelectorAll('.tn .btn').forEach(b=>b.onclick=()=>{const k=b.parentNode.dataset.k,i=TN[k],q=tnQ[k]||(tnQ[k]={v:S.tn[i],d:0}),L=[[30,200],[70,130],[-50,50]][i];const w=Math.max(L[0],Math.min(L[1],q.v+ +b.dataset.d));q.d+=w-q.v;q.v=w;tnUI(S);if(!q.go){clearTimeout(q.t);q.t=setTimeout(()=>{q.go=1;tnSend(k)},k==='zstep'?250:600)}});
 /* v1.41 pause at a layer */
 function plUI(s){const on=s.st==='printing'&&s.layer>0&&s.pl!=null&&!s.paused;$('plR').style.display=on?'':'none';if(!on)return;$('plB').textContent=s.pl?'Don’t pause':'Set';$('plI').disabled=!!s.pl;$('plI').placeholder=s.layers?(s.layer+1)+'–'+s.layers:'';if(s.pl&&document.activeElement!==$('plI'))$('plI').value=s.pl}
-$('plB').onclick=async()=>{const v=S.pl?0:+$('plI').value,old=S.pl;if(!old&&!(v>S.layer&&(!S.layers||v<=S.layers)))return toast('Pick a layer after '+S.layer+(S.layers?', up to '+S.layers:''));S.pl=v;if(!v)$('plI').value='';render();
- const r=await post('/api/cmd',{a:'pauseat',v:v});if(!r.ok){S.pl=old;render();toast(await r.text())}else toast(v?'It will pause when layer '+v+' starts':'It will not pause')};
+$('plB').onclick=async()=>{const v=S.pl?0:+$('plI').value,old=S.pl;if(!old&&!(v>S.layer&&(!S.layers||v<=S.layers)))return toast('Pick a layer after '+S.layer+(S.layers?', up to '+S.layers:''));optSet({pl:v});if(!v)$('plI').value='';
+ const r=await post('/api/cmd',{a:'pauseat',v:v});if(!r.ok){optUndo({pl:0});toast(await r.text())}else toast(v?'It will pause when layer '+v+' starts':'It will not pause')};
 /* v1.40 countdown to the next filament change */
 function swCard(s){const c=$('swc'),on=s.st==='printing'&&s.swi>=0&&!s.sww;c.style.display=on?'flex':'none';if(!on)return;const x=s.fil&&s.fil.next&&SP.s.find(y=>y.n+' '+y.t===s.fil.next),n=s.swn||[0,0];
  c.firstChild.style.background=x?x.c:'var(--hot)';c.querySelector('b').textContent=(x?x.n:s.fil&&s.fil.next||'Filament change')+' in '+(s.swi<60?'less than 1m':fmt(s.swi).replace(/ \d+s$/,''));
@@ -642,7 +642,7 @@ function render(){if(S){art(S);pwrUI(S)}
  if(wt){$('left').textContent='Learning…';$('eta').textContent='—'}else if(s.st==='printing'&&(s.left>=0||pe>1&&pe<100)){const left=s.left>=0?s.left:s.el*(100-pe)/pe;eggEta(s,left);$('left').textContent=fmt(left);cdCheck(left);$('eta').textContent=new Date(Date.now()+left*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
  else{$('left').textContent=s.st==='done'?'Done':'—';$('eta').textContent='—'}
  if(window.TomStatus){const pr=s.st==='printing'||s.st==='heating',T=(s.h||0).toFixed(0)+'° / '+(s.b||0).toFixed(0)+'°';TomStatus.set(pr?[['',$('pct').textContent+(s.pct>=99&&LS.get('noegg')!=='1'?' ✦':'')],['Left',$('left').textContent],['',T]]:[['',LBL[s.st]||''],['',T]])}
- const kwh=s.cfg.watts*s.el/3.6e6;$('costl').textContent=s.cfg.price>0?'Energy cost':'Energy';$('cost').textContent=s.el?(s.cfg.price>0?'$'+(kwh*s.cfg.price).toFixed(kwh*s.cfg.price<10?2:0):kwh.toFixed(2)+' kWh'):'—';
+ const kwh=s.cfg.watts*s.el/3.6e6;const fc=s.st==='printing'?(s.fil.cst||0)+(s.fil.used||0)*perG(actSp()):s.st==='done'&&hist[0]&&hist[0].m>0?hist[0].m-kwh*s.cfg.price:0,ct=fc+kwh*s.cfg.price;$('costl').textContent=fc>0?'Cost so far':s.cfg.price>0?'Energy cost':'Energy';if(fc>0&&s.st==='done')$('costl').textContent='It cost';$('cost').textContent=s.el?(ct>0?(ct<10?'$'+ct.toFixed(2):money(ct)):kwh.toFixed(2)+' kWh'):'—';$('cost').parentNode.title=fc>0?'Filament '+money(fc)+' · electricity '+(s.cfg.price>0?money(kwh*s.cfg.price):kwh.toFixed(2)+' kWh (set its price in Settings)'):'';
  $('th').textContent=s.h.toFixed(0)+'°';$('tht').textContent='/ '+(s.ht?s.ht+'°':'off');$('tb').textContent=s.b.toFixed(0)+'°';$('tbt').textContent='/ '+(s.bt?s.bt+'°':'off');
  $('thb').style.width=Math.min(100,s.h/(s.ht||260)*100)+'%';$('tbb').style.width=Math.min(100,s.b/(s.bt||110)*100)+'%';
  const ah=avg('hh'),ab=avg('hb');
@@ -755,16 +755,17 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
 async function temps(){try{T=await (await fetch('/api/temps')).json();draw()}catch(e){}}
 /* v1.29: lists open with what they showed last and refresh behind */
 async function loadHist(){if(!hist.length){try{hist=JSON.parse(LS.get('c:hist')||'[]')}catch(e){hist=[]}if(hist.length)drawHist()}try{hist=await (await (window.REMOTE?fetch:hedge)('/api/history')).json();LS.set('c:hist',JSON.stringify(hist))}catch(e){}drawHist()}
+setInterval(()=>{if(tab==='files')document.querySelectorAll('.fe').forEach(e=>{e.textContent=fEnd(e._f)})},20000);
 function drawHist(){const L=$('hlist');L.innerHTML='';
  if(!hist.length){L.innerHTML='<div class="card" style="color:var(--mu)">No prints yet. Finished prints land here with time, heat-up and energy.</div>';return}
  hist.forEach(h=>{const r=document.createElement('div');r.className='row';const ok=h.r==='ok';
   r.innerHTML='<span class="grade" style="background:'+(ok?'#5bbf7a':'#ef5b5b')+'">'+(ok?'✓':'!')+'</span><div class="n"></div><small class="num"></small><small class="num"></small>';
-  r.children[1].textContent=h.f;r.children[2].textContent=fmt(h.d)+(h.g?' · '+Math.round(h.g)+' g':'')+(h.k?' · '+h.k.toFixed(2)+' kWh':'');r.children[3].textContent=h.t?new Date(h.t*1000).toLocaleDateString([], {day:'2-digit',month:'short'}):'';
+  r.children[1].textContent=h.f;r.children[2].textContent=fmt(h.d)+(h.g?' · '+Math.round(h.g)+' g':'')+(hCost(h)?' · '+hCost(h):h.k?' · '+h.k.toFixed(2)+' kWh':'');r.children[3].textContent=h.t?new Date(h.t*1000).toLocaleDateString([], {day:'2-digit',month:'short'}):'';
   r.style.cursor='pointer';r.title='Tap to edit';r.onclick=()=>hedOpen(h,r);L.appendChild(r)})}
 /* History: rename and mark by hand how a print came out (v1.19). One sheet, saved in one request. */
 let hedH=null,hedR=null,hedSel='';
 function hedOpen(h,r){hedH=h;hedR=r;hedSel=h.r==='ok'?'ok':'fail';$('hedn').value=h.f;
- $('hedm').textContent=(h.t?new Date(h.t*1000).toLocaleString([],{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+' · ':'')+fmt(h.d)+(h.g?' · '+Math.round(h.g)+' g':'');
+ $('hedm').textContent=(h.t?new Date(h.t*1000).toLocaleString([],{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+' · ':'')+fmt(h.d)+(h.g?' · '+Math.round(h.g)+' g':'')+(h.k?' · '+h.k.toFixed(2)+' kWh':'')+(hCost(h)?' · '+hCost(h):'');
  const rp=!!(S&&S.cfg&&((S.cfg.f2==null?4294967295:S.cfg.f2)>>>0)&8);$('hedp').style.display=rp?'':'none';
  const busy=S&&(S.st==='printing'||S.st==='heating'||S.paused);$('hedp').disabled=!!busy;$('hedp').title=busy?'The printer is busy':'Starts this file again from the SD';
  hedSeg();$('hed').classList.add('on');setTimeout(()=>$('heds').focus(),30)}
@@ -934,13 +935,21 @@ let IBK0;async function clayPv(cv,f){// own 3D render: cached in this browser, e
   try{localStorage.setItem(key,u)}catch(e){try{Object.keys(localStorage).filter(k=>k.startsWith('th2:')).forEach(k=>localStorage.removeItem(k));localStorage.setItem(key,u)}catch(e2){}}}catch(e){return false}}
  return await new Promise(res=>{const im=new Image();im.onload=()=>{const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingQuality='high';c.drawImage(im,0,0,cv.width,cv.height);cv._hd=2;res(true)};im.onerror=()=>res(false);im.src=u})}
 function loadPv(cv,f){pvQ=pvQ.then(async()=>{if(await clayPv(cv,f))return;if(await hdPv(cv,f))return;if(!f.p){noPv(cv);return}try{const r=await fetch('/api/preview?n='+encodeURIComponent(f.n)+'&v='+f.s);if(!r.ok)throw 0;drawPv(cv,await r.arrayBuffer(),15,f)}catch(e){noPv(cv)}})}
+/* v1.44 money and the time it would end */
+const money=n=>'$'+Math.round(n).toLocaleString('es-AR'),perG=x=>x&&x.p>0&&x.w>0?x.p/x.w:0,actSp=()=>SP.s.find(x=>x.id===SP.a);
+function fSecs(f){const h=hist.find(x=>x.r==='ok'&&x.n&&x.n.toUpperCase()===f.n.toUpperCase()&&x.z===f.s);return h?h.d:f.t?f.t*(S&&S.kfn&&S.kf||1)+300:0}/* last time it was printed, or the slicer's time as this printer goes, plus heating */
+function fEnd(f){const s=fSecs(f);if(!s||!S)return'';const busy=S.st==='printing'||S.st==='heating'||S.paused,l=busy?S.left:0;if(busy&&!(l>=0))return'';const d=new Date(Date.now()+(s+l)*1000),t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),n=new Date();
+ return(busy?'After this print':'Started now')+', it ends at '+t+(d.toDateString()!==n.toDateString()?' '+d.toLocaleDateString([],{weekday:'long'}):'')}
+function fCost(f){const a=actSp(),g=f.f?f.f*2.40528/1000*(dens[a&&a.t]||1.24):0,c=g*perG(a)+(S&&S.cfg?(S.cfg.price||0)*S.cfg.watts*fSecs(f)/3.6e6:0);return[g?'≈ '+Math.round(g)+' g':'',c>=1?money(c):''].filter(Boolean).join(' · ')}
+function hCost(h){if(h.m>0)return money(h.m);const x=SP.s.find(y=>y.n+' '+y.t===h.sp),c=(h.g||0)*perG(x)+(h.k||0)*(S&&S.cfg&&S.cfg.price||0);return c>=1?'≈ '+money(c):''}
 function fcard(f,inQ){const d=document.createElement('div');d.className='fc'+(FB||FNoSd?' off':'')+(FNew[f.n]?' nw':'');
  const cv=document.createElement('canvas');cv.width=cv.height=256;d.appendChild(cv);loadPv(cv,f);
  if(f.o){cv.style.cursor='pointer';cv.title='Tap to give this file\'s G-code and get its 3D picture';cv.onclick=()=>{if(cv._hd===2)return;const i=document.createElement('input');i.type='file';i.accept='.gcode,.gco,.g,text/plain';i.onchange=()=>{const fl=i.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const o=gThumb(r.result,256);if(!o)return;try{localStorage.setItem('th2:'+f.o+'|'+f.s,o.toDataURL('image/png'))}catch(e){}const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.drawImage(o,0,0);cv._hd=2};r.readAsText(fl)};i.click()}}
  const b=document.createElement('div');b.style.minWidth='0';
  const t=document.createElement('div');t.className='t';t.textContent=fName2(f);b.appendChild(t);
- const m=[dur(f.t),f.f?(f.f/1000).toFixed(1)+' m filament':'',f.z?f.z+' mm tall':'',f.w?f.w+'×'+f.d+' mm':'',f.l?f.l+' layers':'',f.s?Math.round(f.s/1024)+' KB':''].filter(Boolean).join(' · ');
+ const m=[dur(f.t),fCost(f)||(f.f?(f.f/1000).toFixed(1)+' m filament':''),f.z?f.z+' mm tall':'',f.w?f.w+'×'+f.d+' mm':'',f.l?f.l+' layers':'',f.s?Math.round(f.s/1024)+' KB':''].filter(Boolean).join(' · ');
  const s1=document.createElement('small');s1.className='mt';s1.textContent=f.ln?m+' · copied from a computer':m||'No info (sent by another way)';b.appendChild(s1);
+ const e1=fEnd(f);if(e1){const s3=document.createElement('small');s3.className='mt fe';s3.textContent=e1;s3._f=f;s3.style.color='var(--tx)';b.appendChild(s3)}
  const s2=document.createElement('small');s2.textContent=f.n;s2.style.opacity='.6';b.appendChild(s2);
  const a=document.createElement('div');a.className='acts';
  const bt=(txt,fn,g)=>{const x=document.createElement('span');x.className='btn'+(g?' g':'');x.textContent=txt;x.onclick=fn;a.appendChild(x)};
