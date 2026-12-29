@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ender Link camera</title><meta name="theme-color" content="#0a0a0b">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src wss://*.workers.dev">
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0a0a0b;color:#ececee;font:15px/1.45 system-ui,sans-serif}body{display:flex;flex-direction:column}
+#b{flex:1;position:relative;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}video,#im{width:100%;height:100%;object-fit:contain;display:block}
+#p{padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px;align-items:center}#t{flex:1;min-width:200px;color:#a0a0a8;font-size:13px}#t b{display:block;color:#ececee;font-size:15px;font-weight:600}
+button{font:600 15px system-ui;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #2a2a2e;background:#1c1c1f;color:#ececee;cursor:pointer}button.m{background:#ff9d45;border-color:#ff9d45;color:#161618}
+#d{position:fixed;inset:0;background:#000;color:#3a3a3e;display:none;align-items:center;justify-content:center;text-align:center;padding:30px}#l{width:100%}#l div{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #232327}#l span{flex:1}
+.view #p{position:absolute;left:0;right:0;bottom:0;padding:8px 12px;pointer-events:none}.view #p button{display:none}.view #t{font-size:12px;text-shadow:0 1px 3px #000}.view #t b{display:none}</style></head><body>
+<div id="b"><video id="v" playsinline muted style="display:none"></video><img id="im" alt="" style="display:none"></div>
+<div id="p"><div id="t"><b id="t1">Camera of the printer</b><span id="t2">Point this phone at the printer, plug it in and leave this page open.</span></div><button class="m" id="go">Start the camera</button><button id="fl" style="display:none">Other camera</button><button id="dk" style="display:none">Darken</button><div id="l"></div></div>
+<div id="d">Still working. Touch to see it.</div>
+<script>
+/* Ender Link camera (v1.48). An old phone looks at the printer; Live shows it. The pictures go through our own Worker (kit/ender-live)
+   encrypted with a key made from the printer's (AES-GCM): nobody in between can see them, and nothing is stored there. They only
+   travel while somebody watches. cam.html = the phone that films; cam.html?view = what Live shows. */
+(()=>{const $=i=>document.getElementById(i),view=/[?&]view\b/.test(location.search),te=new TextEncoder(),say=(a,b)=>{if(a!=null)$('t1').textContent=a;if(b!=null)$('t2').textContent=b};
+let k=(location.hash.match(/k=([A-Za-z0-9]{24,})/)||[])[1];try{if(k)localStorage.setItem('el:key',k);else k=localStorage.getItem('el:key')}catch(e){}if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+if(view)document.body.className='view';if(!k){$('go').style.display='none';return say('Not linked','Scan the camera QR from Ender Link at home: Settings > Camera.')}
+const hm=async m=>{const h=await crypto.subtle.importKey('raw',te.encode(k),{name:'HMAC',hash:'SHA-256'},false,['sign']);return new Uint8Array(await crypto.subtle.sign('HMAC',h,te.encode(m)))},hx=a=>[...a].map(x=>x.toString(16).padStart(2,'0')).join('');
+let aes=null,ws=null,tries=0,stop=false,watch=0;
+const open=async()=>{if(ws||stop)return;if(!aes)aes=await crypto.subtle.importKey('raw',await hm('ender-cam-key'),'AES-GCM',false,['encrypt','decrypt']);const w=ws=new WebSocket('wss://ender-live.tomas-garro-95.workers.dev/'+(view?'w':'v')+'/el'+hx(await hm('ender-live-topic')).slice(0,22));w.binaryType='arraybuffer';
+ const end=()=>{if(ws!==w)return;ws=null;watch=0;if(!stop)setTimeout(open,Math.min(60000,1000*Math.pow(2,tries++)))};w.onopen=()=>{tries=0;if(view)say(null,'Looking for the camera…')};w.onclose=end;w.onerror=()=>{try{w.close()}catch(e){}end()};w.onmessage=e=>view?seen(e.data):told(String(e.data))};
+setInterval(()=>{if(ws&&ws.readyState===1)ws.send('ping')},30000);
+
+/* ---- watching ---- */
+let last=0,url='';
+async function seen(d){if(typeof d==='string'){if(d==='V0')say(null,'The camera is not on. Open it on the phone that looks at the printer.');else if(d==='V1')say(null,'Waiting for the picture…');return}
+ try{const u=new Uint8Array(d),p=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},aes,u.subarray(12))),t=new DataView(p.buffer).getFloat64(0);if(t<=last||Math.abs(Date.now()-t)>120000)return;last=t;
+  const n=URL.createObjectURL(new Blob([p.subarray(8)],{type:'image/jpeg'}));$('im').src=n;$('im').style.display='';if(url)URL.revokeObjectURL(url);url=n;say(null,new Date(t).toLocaleTimeString())}catch(e){}}
+if(view){$('go').style.display='none';open();let t0=Date.now();/* nobody touches it for 15 min: it rests */
+ setInterval(()=>{if(!stop&&(document.hidden||Date.now()-t0>9e5)){stop=true;if(ws)ws.close();say(null,'Paused. Touch to go on.')}},5000);const back=()=>{t0=Date.now();if(stop){stop=false;open()}};addEventListener('pointerdown',back);document.addEventListener('visibilitychange',()=>{if(!document.hidden)back()});return}
+
+/* ---- filming ---- */
+const v=$('v'),cv=document.createElement('canvas');let on=false,face='environment',lock=null,busy=false,sent=0;
+const shot=(W,q)=>new Promise(r=>{if(!v.videoWidth)return r(null);const s=Math.min(1,W/v.videoWidth);cv.width=v.videoWidth*s;cv.height=v.videoHeight*s;cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);cv.toBlob(b=>r(b),'image/jpeg',q)});
+const awake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
+async function start(){try{if(v.srcObject)v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:face,width:{ideal:1280},height:{ideal:720}}});v.style.display='';await v.play();on=true;$('go').style.display='none';$('fl').style.display=$('dk').style.display='';say('Filming','Nobody is watching: nothing is sent.');awake();open();list()}
+ catch(e){say('No camera',e&&e.name==='NotAllowedError'?'Allow the camera for this page and try again.':'This phone did not give its camera: '+(e&&e.message||e))}}
+$('go').onclick=start;$('fl').onclick=()=>{face=face==='user'?'environment':'user';start()};$('dk').onclick=()=>{$('d').style.display='flex'};$('d').onclick=()=>{$('d').style.display='none'};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on)awake()});
+setInterval(async()=>{if(!on||!watch||busy||!ws||ws.readyState!==1||ws.bufferedAmount>2e5)return;busy=true;try{const b=await shot(960,.6);if(b&&b.size<9e5){const j=new Uint8Array(await b.arrayBuffer()),p=new Uint8Array(8+j.length),iv=crypto.getRandomValues(new Uint8Array(12));new DataView(p.buffer).setFloat64(0,Date.now());p.set(j,8);const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},aes,p)),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);if(ws)ws.send(o);sent++}}catch(e){}busy=false},1500);
+/* the room says how many watch ("W2"); the printer says each layer ("L<signature> <ms>|<layer>|<layers>|<state>|<file>") */
+let lay=0;async function told(m){if(m[0]==='W'){watch=+m.slice(1)||0;say(null,watch?watch+(watch>1?' are':' is')+' watching.':'Nobody is watching: nothing is sent.');return}
+ if(m[0]!=='L')return;const pl=m.slice(34);if(hx(await hm(pl)).slice(0,32)!==m.slice(1,33))return;const [t,l,ls,st,...f]=pl.split('|');if(Math.abs(Date.now()-t)>120000)return;const file=f.join('|')||'Print';
+ if(st==='printing'&&+l>0&&+l!==lay){lay=+l;if(+l===1)await tl('new',file);const b=await shot(1280,.8);if(b)await tl('add',b,file)}else if(st!=='printing'){lay=0;list()}}
+/* ---- timelapse: one picture per layer, kept in this phone, the last 3 prints ---- */
+const db=()=>new Promise((r,n)=>{const q=indexedDB.open('elcam',1);q.onupgradeneeded=()=>{q.result.createObjectStore('p',{autoIncrement:true});q.result.createObjectStore('s',{autoIncrement:true}).createIndex('p','p')};q.onsuccess=()=>r(q.result);q.onerror=n});
+const rq=q=>new Promise((r,n)=>{q.onsuccess=()=>r(q.result);q.onerror=()=>n(q.error)});let cur=null;
+async function tl(op,a,b){const d=await db();try{if(op==='new'||cur==null){const f=op==='new'?a:b;cur=await rq(d.transaction('p','readwrite').objectStore('p').add({f,t:Date.now(),n:0}));const ks=await rq(d.transaction('p').objectStore('p').getAllKeys());for(const x of ks.slice(0,-3))await drop(d,x)}
+ if(op==='add'){const x=d.transaction(['p','s'],'readwrite');x.objectStore('s').add({p:cur,b:a});const o=x.objectStore('p'),i=await rq(o.get(cur));if(i){i.n++;o.put(i,cur)}await new Promise(r=>{x.oncomplete=x.onerror=x.onabort=r})}}catch(e){say(null,'No room left for the timelapse in this phone.')}d.close()}
+async function drop(d,id){const x=d.transaction(['p','s'],'readwrite');x.objectStore('p').delete(id);const c=x.objectStore('s').index('p').openKeyCursor(IDBKeyRange.only(id));c.onsuccess=()=>{const q=c.result;if(q){x.objectStore('s').delete(q.primaryKey);q.continue()}};await new Promise(r=>{x.oncomplete=x.onerror=x.onabort=r})}
+async function list(){const d=await db(),s=d.transaction('p').objectStore('p'),K=await rq(s.getAllKeys()),V=await rq(s.getAll());d.close();const L=$('l');L.textContent='';V.map((x,i)=>[K[i],x]).reverse().filter(x=>x[1].n>4).forEach(([id,x])=>{const r=document.createElement('div'),t=document.createElement('span'),b=document.createElement('button');t.textContent=x.f+' · '+x.n+' layers';b.textContent='Make the video';b.onclick=()=>film(id,x,b);r.append(t,b);L.appendChild(r)})}
+async function film(id,x,btn){if(!window.MediaRecorder)return say(null,'This browser cannot make videos.');btn.disabled=true;const d=await db(),S=await rq(d.transaction('s').objectStore('s').index('p').getAll(id));d.close();const c=document.createElement('canvas'),g=c.getContext('2d');let i0=await createImageBitmap(S[0].b);c.width=i0.width;c.height=i0.height;g.drawImage(i0,0,0);
+ const ty=['video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)),R=new MediaRecorder(c.captureStream(24),{mimeType:ty,videoBitsPerSecond:6e6}),O=[];R.ondataavailable=e=>O.push(e.data);const end=new Promise(r=>R.onstop=r);R.start();
+ for(let i=0;i<S.length+36;i++){const t0=performance.now();if(i<S.length){const b=await createImageBitmap(S[i].b);g.drawImage(b,0,0,c.width,c.height);b.close()}else g.drawImage(c,0,0);btn.textContent=Math.min(100,Math.round(i/S.length*100))+' %';await new Promise(r=>setTimeout(r,Math.max(0,1000/24-(performance.now()-t0))))}
+ R.stop();await end;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(O,{type:ty}));a.download='timelapse '+x.f.replace(/\.[^.]*$/,'').replace(/[^\p{L}\p{N} ._-]/gu,' ')+(/mp4/.test(ty)?'.mp4':'.webm');a.click();btn.textContent='Make the video';btn.disabled=false}
+if(!navigator.mediaDevices)say('No camera','This browser does not give its camera to pages.');
+})();
+</script></body></html>

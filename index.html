@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.47.0">
+<meta name="app-version" content="1.48.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://*.workers.dev wss://*.workers.dev https://tomgarro.github.io">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: http:; frame-src 'self' https://tomgarro.github.io; connect-src 'self' https://firestore.googleapis.com https://*.workers.dev wss://*.workers.dev https://tomgarro.github.io">
 <title>Ender Link</title>
 <link rel="icon" href="icon-192.png">
 <style>
@@ -259,6 +259,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
     <div class="empty" id="empty">Nothing printing. Start one from the printer, or <a href="#" id="demoA" style="color:var(--tx)">watch a demo print</a>.</div>
    </div>
   </div>
+  <div class="card" id="camC" style="display:none"><h3 style="display:flex;align-items:center;margin:0;cursor:pointer" id="camH" role="button" tabindex="0">Camera<span style="margin-left:auto" id="camA">Show</span></h3><div id="camB"></div></div>
   <div class="card art"><canvas id="art" role="img" aria-label="Printer"></canvas></div>
  </div>
  <div class="col">
@@ -428,6 +429,11 @@ M27 S10 ; report SD progress every 10 s</pre>
   <div class="res" id="keepr"></div><span class="btn" id="saveK">Save</span>
   <div class="sw" style="margin-top:14px">Turn the printer off when it cools down<input type="checkbox" id="f_off"></div>
   <small style="color:var(--mu);display:block">When a print ends fine and the nozzle is under 50 °C it warns you, waits 2 minutes and cuts the Smart Life switch. The printer has to be plugged into that switch. Live shows it, with a button for "not this time".</small></div>
+ <div class="card rmok"><h3>Camera</h3>
+  <p style="color:var(--mu);margin:0 0 8px">An old phone looking at the printer. Open this on it, plug it in and leave it there: Live shows the picture, here and away from home, and it keeps one photo per layer to make the timelapse. The pictures travel encrypted, only while you watch.</p>
+  <div class="sw">Show the camera on Live (this device)<input type="checkbox" id="cam_on"></div>
+  <div id="cam_qr" style="display:none;background:#fff;border-radius:12px;padding:10px;width:200px;margin:8px 0"></div>
+  <span class="btn" id="cam_b">Use a phone as the camera</span></div>
  <div class="card rmok"><h3>Cloud inbox</h3>
   <p style="color:var(--mu);margin:0 0 8px">Send from the slicer to your Cloudflare inbox (takes seconds), and this printer pulls the file onto the SD by itself when idle. Needs sending enabled.</p>
   <input id="s_ib" class="hm" placeholder="https://ender-inbox.….workers.dev" style="width:100%;margin-bottom:6px"><input id="s_ik" class="hm" type="password" placeholder="key (leave empty to keep the saved one)" style="width:100%">
@@ -1367,6 +1373,14 @@ function kioskApply(){const k=LS.get('kiosk')==='1',h=new Date().getHours();docu
 $('kx').onclick=()=>{document.body.classList.add('menu');clearTimeout($('kx')._t);$('kx')._t=setTimeout(()=>document.body.classList.remove('menu'),20000)};
 document.addEventListener('visibilitychange',kioskApply);kioskApply();setInterval(kioskApply,60000);
 /* Feature switches: firmware ones as bits, screen ones (sound, kiosk, countdown) stay on this device */
+/* v1.48 camera: its page lives on GitHub Pages (cam.html), so it takes no room in the ESP32; here it goes in a frame */
+const camU=()=>(window.REMOTE?'cam.html':'https://tomgarro.github.io/ender-link/cam.html'),camK=()=>'#k='+(window.REMOTE?REMOTE.key:S&&S.cfg.ck||'');let camT=0;
+function camShow(on){const b=$('camB');clearInterval(camT);b.textContent='';$('camA').textContent=on?'Hide':'Show';LS.set('cam:o',on?1:0);if(!on)return;const loc=!window.REMOTE&&S&&S.cfg.camUrl;b.style.cssText='position:relative;margin-top:10px;border-radius:12px;overflow:hidden;aspect-ratio:16/9;background:#000';
+ const e=document.createElement(loc?'img':'iframe');e.style.cssText='width:100%;height:100%;border:0;display:block;object-fit:contain';e.title=e.alt='Camera of the printer';b.appendChild(e);if(loc){const go=()=>{if(tab==='live'&&!document.hidden)e.src=loc+(loc.includes('?')?'&':'?')+'t='+Date.now()};go();camT=setInterval(go,2000)}else e.src=camU()+'?view'+camK()}
+function camUI(){const on=LS.get('cam')==='1';$('camC').style.display=on?'':'none';if(!on)camShow(false)}
+$('camH').onclick=()=>camShow(!$('camB').firstChild);$('cam_on').onchange=e=>{LS.set('cam',e.target.checked?1:0);camUI();if(e.target.checked)toast('Live has a Camera card now')};
+$('cam_b').onclick=()=>{if(window.REMOTE&&!$('cam_qr').firstChild&&!/iPad|Windows|Macintosh/.test(navigator.userAgent)&&confirm('Use THIS phone as the camera?\nCancel shows a QR for another one.')){location.href=camU();return}const q=qrcode(0,'M');q.addData((window.REMOTE?new URL('cam.html',location.href).href:camU())+camK());q.make();$('cam_qr').innerHTML=q.createSvgTag({scalable:true});$('cam_qr').style.display=''};
+document.querySelector('[data-t=set]').addEventListener('click',()=>{$('cam_on').checked=LS.get('cam')==='1'});setTimeout(()=>{camUI();if(LS.get('cam')==='1'&&LS.get('cam:o')==='1')camShow(true)},1500);
 /* v1.45 backup (home only) */
 $('bk_g').onclick=async()=>{const k=$('bk_k').checked;try{const r=await fetch('/api/backup'+(k?'?keys=1':''));const t=await r.text();if(!r.ok||!/^Ender Link backup\t/.test(t))throw 0;
  const a=document.createElement('a'),d=new Date();a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download='ender-link-backup-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+(k?'-with-keys':'')+'.txt';document.body.appendChild(a);a.click();a.remove();LS.set('bk',Date.now());bkSay('Saved in Downloads')}catch(e){bkSay('The printer did not send it')}};
