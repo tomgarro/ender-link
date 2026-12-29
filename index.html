@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.42.0">
+<meta name="app-version" content="1.43.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -52,7 +52,7 @@ section{display:none;height:100%}section.act{display:block}
 #stk.done .ly .a{fill:#dcdce0}#stk.done .ly .b{fill:#8d8d95}#stk.done .ly .c{fill:#b1b1b8}#stk.bad .ly .a{fill:#b9686a}#stk.bad .ly .b{fill:#6e3436}#stk.bad .ly .c{fill:#8f4649}
 .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
 .file{font-size:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tn b{flex:1;text-align:center}.tn .btn{min-width:52px;margin:0}
+.slide.tn b{flex:1;text-align:center;min-width:0}.tn .btn{min-width:52px;margin:0}
 #swc{align-items:center;gap:12px;background:var(--tint,#2a1a0e);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}#swc .dot{width:22px;height:22px;flex:none;border:1px solid rgba(255,255,255,.25)}#swc b{display:block;font-size:19px;font-weight:600}#swc span{font-size:12px;color:var(--mu)}#swc div{min-width:0}
 .kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .kv div{background:var(--s2);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}
@@ -268,6 +268,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
    <div class="card"><h3>Hotend</h3><div class="t"><b class="num" id="th">—</b><span class="num" id="tht">/ —</span></div><div class="bar"><i id="thb" style="background:var(--hot)"></i></div></div>
    <div class="card"><h3>Bed</h3><div class="t"><b class="num" id="tb">—</b><span class="num" id="tbt">/ —</span></div><div class="bar"><i id="tbb" style="background:var(--bed)"></i></div></div>
   </div>
+  <div class="card" id="offC" style="display:none;align-items:center;gap:12px"><span id="offT" style="flex:1"></span><button class="btn g sm" id="offB" style="margin:0"></button></div>
   <div class="card" id="ctlc"><h3>Control</h3>
    <div class="ctl"><span class="btn g" data-a="pause">Pause</span><span class="btn g" data-a="resume" id="resB">Resume</span><span class="btn g" data-a="cancel" style="color:var(--bad)">Cancel</span><span class="btn g" id="pwrB" style="display:none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-2px"><path d="M12 3v8M6.6 6.6a8 8 0 1 0 10.8 0"/></svg>&nbsp;<b id="pwrL" style="font-weight:500">Turn on</b></span>
     <span style="flex:1"></span><span class="btn g sm" data-p="SPOOL" id="spH" style="display:none;max-width:150px"><i class="dot" style="margin-right:6px"></i><span id="spHn" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></span><span class="btn g sm" data-p="PLA" title="210 / 60 °C">PLA</span><span class="btn g sm" data-p="PETG" title="235 / 80 °C">PETG</span><span class="btn g sm" data-p="ABS" title="245 / 100 °C">ABS</span><span class="btn g sm" id="schB" title="Preheat later" aria-label="Preheat later" style="display:inline-flex;align-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 4 2.5 6.5M19 4l2.5 2.5"/></svg></span></div>
@@ -421,7 +422,9 @@ M27 S10 ; report SD progress every 10 s</pre>
  <div class="card rmok"><h3>After a print</h3>
   <p style="color:var(--mu);margin:0 0 8px">What the nozzle and bed do when a print ends fine. Staying hot puts the temperatures back and holds them, so the next print starts right away. Needs sending enabled.</p>
   <select id="s_keep"><option value="0">Cool down (the slicer decides)</option><option value="15">Stay hot 15 min</option><option value="30">Stay hot 30 min</option><option value="60">Stay hot 60 min</option></select>
-  <div class="res" id="keepr"></div><span class="btn" id="saveK">Save</span></div>
+  <div class="res" id="keepr"></div><span class="btn" id="saveK">Save</span>
+  <div class="sw" style="margin-top:14px">Turn the printer off when it cools down<input type="checkbox" id="f_off"></div>
+  <small style="color:var(--mu);display:block">When a print ends fine and the nozzle is under 50 °C it warns you, waits 2 minutes and cuts the Smart Life switch. The printer has to be plugged into that switch. Live shows it, with a button for "not this time".</small></div>
  <div class="card rmok"><h3>Cloud inbox</h3>
   <p style="color:var(--mu);margin:0 0 8px">Send from the slicer to your Cloudflare inbox (takes seconds), and this printer pulls the file onto the SD by itself when idle. Needs sending enabled.</p>
   <input id="s_ib" class="hm" placeholder="https://ender-inbox.….workers.dev" style="width:100%;margin-bottom:6px"><input id="s_ik" class="hm" type="password" placeholder="key (leave empty to keep the saved one)" style="width:100%">
@@ -437,7 +440,6 @@ M27 S10 ; report SD progress every 10 s</pre>
   <div class="sw">Scheduled preheat (clock button in Control)<input type="checkbox" data-x="128" data-n="Scheduled preheat"></div>
   <div class="sw">Smart time left (learns from every print and from the pace of this one)<input type="checkbox" data-x="16" data-n="Smart time left"></div>
   <div id="etaI" style="color:var(--mu);font-size:12px;margin:-2px 0 8px"></div>
-  <div class="sw">Turn the printer off when bed and hotend are cool (Smart Life switch through the Cloud inbox)<input type="checkbox" id="f_off"></div>
   <label>Other switch: "off" URL (http, optional)</label><input id="s_offUrl" placeholder="http://192.168.1.50/off">
   <div class="sw">Timelapse snapshot on every layer<span class="pend">needs ESP32-CAM</span><input type="checkbox" id="f_tl"></div>
   <label>ESP32-CAM snapshot URL</label><input id="s_camUrl" placeholder="http://192.168.1.60/capture">
@@ -599,6 +601,12 @@ const LY=12,lyY=n=>172-n*9.5;
 let stkK='';function stack(p,c){const v=Math.min(LY,p/100*LY),n=Math.ceil(v-.001),k=n+c+Math.round(v*20);if(k===stkK)return;stkK=k;const g=$('stk');g.setAttribute('class',c);
  g.querySelectorAll('.ly').forEach((l,i)=>{l.setAttribute('class','ly'+(i<n?' on':'')+(c==='run'&&i===n-1?' now':''));l.style.opacity=i===n-1&&i<n&&c==='run'?.45+.55*(v-(n-1)):''});
  $('noz').style.transform='translateY('+(c===''||c==='done'?lyY(LY-1)-24:lyY(Math.max(0,n-1))-2)+'px)'}
+/* v1.43 automatic power off: its switch saves at once; Live says it is coming and lets you skip it */
+$('f_off').onchange=async()=>{const e=$('f_off'),on=e.checked;if(on&&!(S.cfg.offUrl||S.cfg.ib)){e.checked=false;return toast('Set the Cloud inbox first (it talks to the switch)')}const old=S.cfg.feat;S.cfg.feat=old&~4|(on?4:0);
+ const r=await post('/api/config',{feat:S.cfg.feat&15});if(!r.ok){S.cfg.feat=old;e.checked=!on;toast('Not saved')}else toast(on?'It will turn off by itself after a print':'It stays on after a print')};
+function offUI(s){const v=s.off,on=v!=null&&v!==-1&&(s.st==='printing'||s.st==='done');$('offC').style.display=on?'flex':'none';if(!on)return;
+ $('offT').textContent=v===-2?'It stays on after this print':v>0?'Turning off in '+fmt(v):s.st==='done'?'Turns off by itself when it cools':'When it ends and cools, it turns off by itself';$('offB').textContent=v===-2?'Turn it off':v>0?'Keep it on':'Not this time'}
+$('offB').onclick=async()=>{const old=S.off,no=old!==-2;S.off=no?-2:0;offUI(S);const r=await post('/api/cmd',{a:'offno',v:no?1:0});if(!r.ok){S.off=old;offUI(S);toast(await r.text())}};
 /* v1.42 tune while it prints: the number changes at once, the last one is sent when you stop tapping */
 const TN={speed:0,flow:1,zstep:2},tnQ={};
 function tnUI(s){const on=s.st==='printing'&&!!s.tn&&s.cfg.tx;$('tnD').style.display=on?'':'none';if(!on)return;const t=s.tn.slice();for(const k in tnQ)t[TN[k]]=tnQ[k].v;
@@ -626,7 +634,7 @@ function render(){if(S){art(S);pwrUI(S)}
  $('resB').classList.toggle('on',!!s.paused);syncSliders(s);{const w=!!(s.paused||s.sww);if(w&&!lastPaused&&!s.sww)beep();lastPaused=w;pit(!!s.sww);alarm(!!s.sww&&(!s.cfg||(s.cfg.f2&512)!==0))}
  const p=s.pct;$('pct').textContent=p>=0&&(live||s.st==='done')?Math.floor(p)+'%':(s.st==='heating'?'···':'—');
  stack(s.st==='done'?100:live||s.st==='failed'?Math.max(0,p):0,s.st==='failed'?'bad':s.st==='done'?'done':s.st==='heating'||(!live&&s.ht>0)?'hot':live?'run':'');
- $('layer').textContent=[s.layer>0?'Layer '+s.layer+(s.layers?' / '+s.layers:''):'',s.pl?'⏸ at '+s.pl:'',s.sww?(s.fil.name&&SP.b?'Load '+s.fil.name+' and press the knob':'Load it and press the knob'):''].filter(Boolean).join(' · ');swCard(s);plUI(s);tnUI(s);
+ $('layer').textContent=[s.layer>0?'Layer '+s.layer+(s.layers?' / '+s.layers:''):'',s.pl?'⏸ at '+s.pl:'',s.sww?(s.fil.name&&SP.b?'Load '+s.fil.name+' and press the knob':'Load it and press the knob'):''].filter(Boolean).join(' · ');swCard(s);plUI(s);tnUI(s);offUI(s);
  $('file').textContent=s.file||(live?'Print in progress':s.st==='done'?'Last print':'Waiting for the printer');
  $('empty').style.display=live||s.st==='done'?'none':'block';
  $('el').textContent=s.el?fmt(s.el):'—';
@@ -1279,9 +1287,8 @@ function kioskApply(){const k=LS.get('kiosk')==='1',h=new Date().getHours();docu
 $('kx').onclick=()=>{document.body.classList.add('menu');clearTimeout($('kx')._t);$('kx')._t=setTimeout(()=>document.body.classList.remove('menu'),20000)};
 document.addEventListener('visibilitychange',kioskApply);kioskApply();setInterval(kioskApply,60000);
 /* Feature switches: firmware ones as bits, screen ones (sound, kiosk, countdown) stay on this device */
-$('saveF').onclick=async()=>{const bit=(id,b)=>$(id).checked?b:0;const feat=bit('f_pause',1)|bit('f_runout',2)|bit('f_off',4)|bit('f_tl',8)|(S&&S.cfg.feat&16);
+$('saveF').onclick=async()=>{const bit=(id,b)=>$(id).checked?b:0;const feat=bit('f_pause',1)|bit('f_runout',2)|(S&&S.cfg.feat&4)|bit('f_tl',8)|(S&&S.cfg.feat&16);
  const okUrl=u=>!u||/^http:\/\//.test(u);if(!okUrl($('s_offUrl').value.trim())||!okUrl($('s_camUrl').value.trim()))return toast('URLs must start with http://');
- if(bit('f_off',4)&&!$('s_offUrl').value.trim()&&!(S&&S.cfg&&S.cfg.ib))return toast('Set the Cloud inbox first (it talks to the switch)');
  await post('/api/feat',{feat,offUrl:$('s_offUrl').value.trim(),camUrl:$('s_camUrl').value.trim()});
  LS.set('kiosk',$('f_kiosk').checked?'1':'0');LS.set('sound',$('f_sound').checked?'1':'0');LS.set('cd',Math.max(0,+$('f_cd').value||0));kioskApply();toast('Features saved')};
 /* Guided calibration for a stock Ender 3 (no levelling sensor) */
