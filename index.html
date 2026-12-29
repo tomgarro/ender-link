@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.41.0">
+<meta name="app-version" content="1.42.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -52,6 +52,7 @@ section{display:none;height:100%}section.act{display:block}
 #stk.done .ly .a{fill:#dcdce0}#stk.done .ly .b{fill:#8d8d95}#stk.done .ly .c{fill:#b1b1b8}#stk.bad .ly .a{fill:#b9686a}#stk.bad .ly .b{fill:#6e3436}#stk.bad .ly .c{fill:#8f4649}
 .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
 .file{font-size:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tn b{flex:1;text-align:center}.tn .btn{min-width:52px;margin:0}
 #swc{align-items:center;gap:12px;background:var(--tint,#2a1a0e);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}#swc .dot{width:22px;height:22px;flex:none;border:1px solid rgba(255,255,255,.25)}#swc b{display:block;font-size:19px;font-weight:600}#swc span{font-size:12px;color:var(--mu)}#swc div{min-width:0}
 .kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .kv div{background:var(--s2);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}
@@ -273,6 +274,11 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
    <div id="schP" style="display:none;color:var(--hot);font-size:13px;margin:-4px 0 6px;cursor:pointer"></div>
    <div class="slide"><label>Hotend</label><input type="range" id="sh" min="0" max="260" step="5" value="0" style="accent-color:var(--hot)"><b class="num" id="shv">off</b></div>
    <div class="slide"><label>Bed</label><input type="range" id="sb" min="0" max="110" step="5" value="0" style="accent-color:var(--bed)"><b class="num" id="sbv">off</b></div>
+   <details id="tnD" style="display:none"><summary style="cursor:pointer;color:var(--mu);font-size:13px;min-height:32px;display:flex;align-items:center;gap:8px">Tune this print <span id="tnS" style="color:var(--hot)"></span></summary>
+    <div class="slide tn" data-k="speed"><label>Speed</label><span class="btn g sm" data-d="-5" aria-label="Slower">−</span><b class="num"></b><span class="btn g sm" data-d="5" aria-label="Faster">+</span></div>
+    <div class="slide tn" data-k="flow"><label>Flow</label><span class="btn g sm" data-d="-2" aria-label="Less flow">−</span><b class="num"></b><span class="btn g sm" data-d="2" aria-label="More flow">+</span></div>
+    <div class="slide tn" data-k="zstep"><label>Nozzle</label><span class="btn g sm" data-d="-2" aria-label="Closer to the bed">↓ Closer</span><b class="num"></b><span class="btn g sm" data-d="2" aria-label="Away from the bed">↑ Away</span></div>
+    <small style="color:var(--mu);display:block;margin:2px 0 8px">Only for this print. Nozzle: 0.02 mm each time, for a first layer that does not stick (closer) or looks scratched (away).</small></details>
    <div class="slide" id="plR" style="display:none"><label for="plI">Pause at layer</label><input id="plI" type="number" min="2" inputmode="numeric" style="width:84px;min-height:40px"><span class="btn g sm" id="plB" style="margin:0">Set</span></div>
    <details><summary style="cursor:pointer;color:var(--mu);font-size:13px;min-height:32px;display:flex;align-items:center">Fan and more</summary>
     <div class="slide"><label>Fan</label><input type="range" id="sf" min="0" max="100" step="5" value="0" style="accent-color:var(--mu)"><b class="num" id="sfv">off</b></div>
@@ -593,6 +599,15 @@ const LY=12,lyY=n=>172-n*9.5;
 let stkK='';function stack(p,c){const v=Math.min(LY,p/100*LY),n=Math.ceil(v-.001),k=n+c+Math.round(v*20);if(k===stkK)return;stkK=k;const g=$('stk');g.setAttribute('class',c);
  g.querySelectorAll('.ly').forEach((l,i)=>{l.setAttribute('class','ly'+(i<n?' on':'')+(c==='run'&&i===n-1?' now':''));l.style.opacity=i===n-1&&i<n&&c==='run'?.45+.55*(v-(n-1)):''});
  $('noz').style.transform='translateY('+(c===''||c==='done'?lyY(LY-1)-24:lyY(Math.max(0,n-1))-2)+'px)'}
+/* v1.42 tune while it prints: the number changes at once, the last one is sent when you stop tapping */
+const TN={speed:0,flow:1,zstep:2},tnQ={};
+function tnUI(s){const on=s.st==='printing'&&!!s.tn&&s.cfg.tx;$('tnD').style.display=on?'':'none';if(!on)return;const t=s.tn.slice();for(const k in tnQ)t[TN[k]]=tnQ[k].v;
+ document.querySelectorAll('.tn').forEach(r=>{const k=r.dataset.k,v=t[TN[k]];r.querySelector('b').textContent=k==='zstep'?(v>0?'+':v<0?'−':'')+(Math.abs(v)/100).toFixed(2)+' mm':v+' %'});
+ $('tnS').textContent=[t[0]!==100?'speed '+t[0]+' %':'',t[1]!==100?'flow '+t[1]+' %':'',t[2]?'nozzle '+(t[2]>0?'+':'−')+(Math.abs(t[2])/100).toFixed(2):''].filter(Boolean).join(' · ')}
+const tnSend=async k=>{const q=tnQ[k],v=q.v;let r=null,left=q.d,ok=true;q.d=0;/* the nozzle goes by what was tapped, never by a state that may be old */
+ if(k!=='zstep'){r=await post('/api/cmd',{a:k,v:v});ok=r.ok}else while(left&&ok){const d=Math.max(-5,Math.min(5,left));r=await post('/api/cmd',{a:k,v:d});ok=r.ok;if(ok)left-=d}
+ if(ok)S.tn[TN[k]]=v;if(!ok)toast(await r.text());if(tnQ[k]===q){if(q.v===v||!ok)delete tnQ[k];else tnSend(k)}tnUI(S)};
+document.querySelectorAll('.tn .btn').forEach(b=>b.onclick=()=>{const k=b.parentNode.dataset.k,i=TN[k],q=tnQ[k]||(tnQ[k]={v:S.tn[i],d:0}),L=[[30,200],[70,130],[-50,50]][i];const w=Math.max(L[0],Math.min(L[1],q.v+ +b.dataset.d));q.d+=w-q.v;q.v=w;tnUI(S);if(!q.go){clearTimeout(q.t);q.t=setTimeout(()=>{q.go=1;tnSend(k)},k==='zstep'?250:600)}});
 /* v1.41 pause at a layer */
 function plUI(s){const on=s.st==='printing'&&s.layer>0&&s.pl!=null&&!s.paused;$('plR').style.display=on?'':'none';if(!on)return;$('plB').textContent=s.pl?'Don’t pause':'Set';$('plI').disabled=!!s.pl;$('plI').placeholder=s.layers?(s.layer+1)+'–'+s.layers:'';if(s.pl&&document.activeElement!==$('plI'))$('plI').value=s.pl}
 $('plB').onclick=async()=>{const v=S.pl?0:+$('plI').value,old=S.pl;if(!old&&!(v>S.layer&&(!S.layers||v<=S.layers)))return toast('Pick a layer after '+S.layer+(S.layers?', up to '+S.layers:''));S.pl=v;if(!v)$('plI').value='';render();
@@ -611,7 +626,7 @@ function render(){if(S){art(S);pwrUI(S)}
  $('resB').classList.toggle('on',!!s.paused);syncSliders(s);{const w=!!(s.paused||s.sww);if(w&&!lastPaused&&!s.sww)beep();lastPaused=w;pit(!!s.sww);alarm(!!s.sww&&(!s.cfg||(s.cfg.f2&512)!==0))}
  const p=s.pct;$('pct').textContent=p>=0&&(live||s.st==='done')?Math.floor(p)+'%':(s.st==='heating'?'···':'—');
  stack(s.st==='done'?100:live||s.st==='failed'?Math.max(0,p):0,s.st==='failed'?'bad':s.st==='done'?'done':s.st==='heating'||(!live&&s.ht>0)?'hot':live?'run':'');
- $('layer').textContent=[s.layer>0?'Layer '+s.layer+(s.layers?' / '+s.layers:''):'',s.pl?'⏸ at '+s.pl:'',s.sww?(s.fil.name&&SP.b?'Load '+s.fil.name+' and press the knob':'Load it and press the knob'):''].filter(Boolean).join(' · ');swCard(s);plUI(s);
+ $('layer').textContent=[s.layer>0?'Layer '+s.layer+(s.layers?' / '+s.layers:''):'',s.pl?'⏸ at '+s.pl:'',s.sww?(s.fil.name&&SP.b?'Load '+s.fil.name+' and press the knob':'Load it and press the knob'):''].filter(Boolean).join(' · ');swCard(s);plUI(s);tnUI(s);
  $('file').textContent=s.file||(live?'Print in progress':s.st==='done'?'Last print':'Waiting for the printer');
  $('empty').style.display=live||s.st==='done'?'none':'block';
  $('el').textContent=s.el?fmt(s.el):'—';
