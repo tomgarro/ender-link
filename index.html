@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.40.0">
+<meta name="app-version" content="1.41.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -273,6 +273,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
    <div id="schP" style="display:none;color:var(--hot);font-size:13px;margin:-4px 0 6px;cursor:pointer"></div>
    <div class="slide"><label>Hotend</label><input type="range" id="sh" min="0" max="260" step="5" value="0" style="accent-color:var(--hot)"><b class="num" id="shv">off</b></div>
    <div class="slide"><label>Bed</label><input type="range" id="sb" min="0" max="110" step="5" value="0" style="accent-color:var(--bed)"><b class="num" id="sbv">off</b></div>
+   <div class="slide" id="plR" style="display:none"><label for="plI">Pause at layer</label><input id="plI" type="number" min="2" inputmode="numeric" style="width:84px;min-height:40px"><span class="btn g sm" id="plB" style="margin:0">Set</span></div>
    <details><summary style="cursor:pointer;color:var(--mu);font-size:13px;min-height:32px;display:flex;align-items:center">Fan and more</summary>
     <div class="slide"><label>Fan</label><input type="range" id="sf" min="0" max="100" step="5" value="0" style="accent-color:var(--mu)"><b class="num" id="sfv">off</b></div>
     <div class="ctl"><span class="btn g sm" data-a="prime">Re-enable reports</span></div></details>
@@ -385,6 +386,7 @@ M27 S10 ; report SD progress every 10 s</pre>
   <span class="btn" id="saveN">Save</span> <span class="btn g" id="testN">Send a test</span>
   <div style="height:14px"></div>
   <div class="sw">Filament change notices (10 min before, and when the printer waits)<input type="checkbox" data-x="256" data-n="Filament change notices"></div>
+  <div class="sw">First layer done, a good moment to look at it<input type="checkbox" data-x="1024" data-n="First layer notice"></div>
   <div class="sw">Alarm at the filament change: music and a voice, until you silence it or load the filament<input type="checkbox" data-x="512" data-n="Filament change alarm"></div>
   <button class="btn g" id="alt" style="margin:4px 0 0">▶ Listen</button></div>
  <div class="card rmok" id="conc"><h3>Connection</h3>
@@ -591,6 +593,10 @@ const LY=12,lyY=n=>172-n*9.5;
 let stkK='';function stack(p,c){const v=Math.min(LY,p/100*LY),n=Math.ceil(v-.001),k=n+c+Math.round(v*20);if(k===stkK)return;stkK=k;const g=$('stk');g.setAttribute('class',c);
  g.querySelectorAll('.ly').forEach((l,i)=>{l.setAttribute('class','ly'+(i<n?' on':'')+(c==='run'&&i===n-1?' now':''));l.style.opacity=i===n-1&&i<n&&c==='run'?.45+.55*(v-(n-1)):''});
  $('noz').style.transform='translateY('+(c===''||c==='done'?lyY(LY-1)-24:lyY(Math.max(0,n-1))-2)+'px)'}
+/* v1.41 pause at a layer */
+function plUI(s){const on=s.st==='printing'&&s.layer>0&&s.pl!=null&&!s.paused;$('plR').style.display=on?'':'none';if(!on)return;$('plB').textContent=s.pl?'Don’t pause':'Set';$('plI').disabled=!!s.pl;$('plI').placeholder=s.layers?(s.layer+1)+'–'+s.layers:'';if(s.pl&&document.activeElement!==$('plI'))$('plI').value=s.pl}
+$('plB').onclick=async()=>{const v=S.pl?0:+$('plI').value,old=S.pl;if(!old&&!(v>S.layer&&(!S.layers||v<=S.layers)))return toast('Pick a layer after '+S.layer+(S.layers?', up to '+S.layers:''));S.pl=v;if(!v)$('plI').value='';render();
+ const r=await post('/api/cmd',{a:'pauseat',v:v});if(!r.ok){S.pl=old;render();toast(await r.text())}else toast(v?'It will pause when layer '+v+' starts':'It will not pause')};
 /* v1.40 countdown to the next filament change */
 function swCard(s){const c=$('swc'),on=s.st==='printing'&&s.swi>=0&&!s.sww;c.style.display=on?'flex':'none';if(!on)return;const x=s.fil&&s.fil.next&&SP.s.find(y=>y.n+' '+y.t===s.fil.next),n=s.swn||[0,0];
  c.firstChild.style.background=x?x.c:'var(--hot)';c.querySelector('b').textContent=(x?x.n:s.fil&&s.fil.next||'Filament change')+' in '+(s.swi<60?'less than 1m':fmt(s.swi).replace(/ \d+s$/,''));
@@ -601,11 +607,11 @@ function render(){if(S){art(S);pwrUI(S)}
  $('dot').className='dot '+(s.st==='failed'?'bad':fresh?(s.st==='heating'?'warn':'on'):'');
  $('conn').textContent=fresh?LBL[s.st]+(s.keep>0&&s.st!=='printing'?' · hot '+Math.ceil(s.keep/60)+' min':''):(s.seen>9e4?'No data yet':'Printer silent');
  const q=s.rssi;$('wifi').textContent=q?('Wi-Fi '+(q>-60?'excellent':q>-70?'good':q>-80?'weak':'poor')+' · '+q+' dBm'):'Wi-Fi —';
- $('state').textContent=s.sww?'Change the filament':s.paused?'Paused':s.demo?'Demo · '+LBL[s.st]:(s.st==='printing'&&s.layers&&s.layer===s.layers&&LS.get('noegg')!=='1'?'Last layer ✦':LBL[s.st]);/* egg: docs/EASTER_EGGS.md */
+ $('state').textContent=s.sww?'Change the filament':s.layer===42&&s.st==='printing'&&!s.paused&&LS.get('noegg')!=='1'?'The answer':s.paused?'Paused':s.demo?'Demo · '+LBL[s.st]:(s.st==='printing'&&s.layers&&s.layer===s.layers&&LS.get('noegg')!=='1'?'Last layer ✦':LBL[s.st]);/* egg: docs/EASTER_EGGS.md */
  $('resB').classList.toggle('on',!!s.paused);syncSliders(s);{const w=!!(s.paused||s.sww);if(w&&!lastPaused&&!s.sww)beep();lastPaused=w;pit(!!s.sww);alarm(!!s.sww&&(!s.cfg||(s.cfg.f2&512)!==0))}
  const p=s.pct;$('pct').textContent=p>=0&&(live||s.st==='done')?Math.floor(p)+'%':(s.st==='heating'?'···':'—');
  stack(s.st==='done'?100:live||s.st==='failed'?Math.max(0,p):0,s.st==='failed'?'bad':s.st==='done'?'done':s.st==='heating'||(!live&&s.ht>0)?'hot':live?'run':'');
- $('layer').textContent=[s.layer>0?'Layer '+s.layer+(s.layers?' / '+s.layers:''):'',s.sww?(s.fil.name&&SP.b?'Load '+s.fil.name+' and press the knob':'Load it and press the knob'):''].filter(Boolean).join(' · ');swCard(s);
+ $('layer').textContent=[s.layer>0?'Layer '+s.layer+(s.layers?' / '+s.layers:''):'',s.pl?'⏸ at '+s.pl:'',s.sww?(s.fil.name&&SP.b?'Load '+s.fil.name+' and press the knob':'Load it and press the knob'):''].filter(Boolean).join(' · ');swCard(s);plUI(s);
  $('file').textContent=s.file||(live?'Print in progress':s.st==='done'?'Last print':'Waiting for the printer');
  $('empty').style.display=live||s.st==='done'?'none':'block';
  $('el').textContent=s.el?fmt(s.el):'—';
