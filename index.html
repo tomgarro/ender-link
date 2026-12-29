@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.45.0">
+<meta name="app-version" content="1.46.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -53,6 +53,7 @@ section{display:none;height:100%}section.act{display:block}
 .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
 .file{font-size:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slide.tn b{flex:1;text-align:center;min-width:0}.tn .btn{min-width:52px;margin:0}
+#gbox{flex:1;min-height:280px;position:relative;border-radius:14px;overflow:hidden;background:linear-gradient(#5a5d64,#33353a 55%,#232428)}@media(max-width:700px){#gbox{min-height:54vh}#gbot{flex-wrap:wrap}#gbot #glt{flex:1}#gbot #gl{order:3;flex:1 0 100%!important}}#g3{width:100%;height:100%;display:block;position:absolute;inset:0;touch-action:none;cursor:grab}#gcube{position:absolute;right:26px;top:26px;width:52px;height:52px;perspective:400px}#gcube>div{width:52px;height:52px;transform-style:preserve-3d;position:relative}#gcube button{all:unset;box-sizing:border-box;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 11px system-ui;color:#2b2d31;background:rgba(222,224,229,.93);border:1px solid #8d9098;cursor:pointer;backface-visibility:hidden;-webkit-backface-visibility:hidden}#gcube button:hover{background:#ffc98f}#gfit{position:absolute;right:14px;bottom:12px;margin:0}#gmode button{min-height:44px;padding:0 14px}#gmode button.on{color:var(--tx);border-color:var(--hot)}
 #swc{align-items:center;gap:12px;background:var(--tint,#2a1a0e);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}#swc .dot{width:22px;height:22px;flex:none;border:1px solid rgba(255,255,255,.25)}#swc b{display:block;font-size:19px;font-weight:600}#swc span{font-size:12px;color:var(--mu)}#swc div{min-width:0}
 .kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .kv div{background:var(--s2);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}
@@ -297,10 +298,10 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
 
 <section id="v3d"><div class="card" style="height:100%;display:flex;flex-direction:column;gap:10px">
  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="btn" style="margin:0">Open .gcode<input type="file" id="gf" accept=".gcode,.gco,.g" style="display:none"></label>
- <span id="ginfo" style="color:var(--mu)">Open the same file you are printing: it follows the print live, layer by layer.</span>
- <label style="display:flex;gap:8px;align-items:center;margin:0 0 0 auto"><input type="checkbox" id="gfollow" checked style="width:auto;min-height:0"> follow print</label></div>
- <div style="flex:1;min-height:280px;position:relative"><canvas id="g3" style="width:100%;height:100%;display:block;touch-action:none;cursor:grab"></canvas></div>
- <input type="range" id="gl" min="0" max="0" value="0" style="min-height:24px">
+ <div class="seg" id="gmode" style="margin:0"><button type="button" data-m="part" class="on">Part</button><button type="button" data-m="path">G-code</button></div>
+ <span id="ginfo" style="color:var(--mu);flex:1;min-width:180px">The print in progress opens by itself if it went through the cloud inbox. Or open its .gcode here.</span></div>
+ <div id="gbox"><canvas id="g3"></canvas><div id="gcube" aria-label="View cube"><div><button type="button" data-v="0,1.5708" style="transform:matrix3d(1,0,0,0,0,-1,0,0,0,0,1,0,0,0,26,1)">Top</button><button type="button" data-v="0,-1.5708" style="transform:matrix3d(1,0,0,0,0,1,0,0,0,0,-1,0,0,0,-26,1)">Bottom</button><button type="button" data-v="0,0" style="transform:matrix3d(1,0,0,0,0,0,-1,0,0,-1,0,0,0,-26,0,1)">Front</button><button type="button" data-v="3.1416,0" style="transform:matrix3d(-1,0,0,0,0,0,-1,0,0,1,0,0,0,26,0,1)">Back</button><button type="button" data-v="1.5708,0" style="transform:matrix3d(0,1,0,0,0,0,-1,0,1,0,0,0,26,0,0,1)">Right</button><button type="button" data-v="-1.5708,0" style="transform:matrix3d(0,-1,0,0,0,0,-1,0,-1,0,0,0,-26,0,0,1)">Left</button></div></div><button class="btn g sm" id="gfit" type="button" title="Fit (double tap)">Fit</button></div>
+ <div id="gbot" style="display:flex;gap:12px;align-items:center"><b class="num" id="glt" style="font-weight:500;font-size:13px;min-width:104px"></b><input type="range" id="gl" min="0" max="0" value="0" style="min-height:32px;flex:1;min-width:0;accent-color:var(--hot)" aria-label="Layer"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="gfollow" checked style="width:auto;min-height:0"> follow</label></div>
 </div></section>
 <section id="hist"><div class="scroll"><div class="list" id="hlist"></div></div></section>
 
@@ -878,11 +879,11 @@ function drawPv(cv,buf,mx,f){cv._b=buf;cv._f=f;const N=48,S=3,M=N*S,u=new Uint8A
   p[i*4]=r;p[i*4+1]=gg;p[i*4+2]=bb;p[i*4+3]=255*ed}
  const o=cv._o||(cv._o=document.createElement('canvas'));o.width=o.height=M;o.getContext('2d').putImageData(im,0,0);
  c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(o,0,0,cv.width,cv.height)}
-async function f3d(f){const g=$('ginfo');document.querySelector('nav button[data-t=v3d]').click();g.textContent='Looking for '+f.o+' in the cloud inbox…';
+async function f3d(f,own){const g=$('ginfo');gTried=f.o;if(!own)document.querySelector('nav button[data-t=v3d]').click();g.textContent='Looking for '+f.o+' in the cloud inbox…';
  try{const c=(S&&S.cfg&&S.cfg.ib)||'';if(!c)throw'Set the Cloud inbox address in Settings first';
   const k=await ibKey(),r=await fetch(c+'/gcode?n='+encodeURIComponent(f.o)+'&k='+encodeURIComponent(k));
   if(r.status===404)throw'No copy kept for this file (only files sent through the cloud inbox have one, for 7 days). Use "Open .gcode".';if(!r.ok)throw'Cloud inbox answered '+r.status;
-  const t=await r.text();parseG(t,f.o);G.size=t.length;cacheSet(f.o,t,t.length)}catch(e){g.textContent=String(e.message||e)}}
+  const t=await r.text();parseG(t,f.o);if(own){const l=liveLayer();if(l>=0){G.cur=l;gSync();g3()}}cacheSet(f.o,t,t.length)}catch(e){g.textContent=String(e.message||e)}}
 function noPv(cv){const c=cv.getContext('2d');c.fillStyle='#55555c';c.font='88px system-ui';c.textAlign='center';c.fillText('?',cv.width/2,cv.width*.64)}
 let pvQ=Promise.resolve();
 // Clay-grey 3D render of the sliced model, drawn in the browser from its G-code (like the STL thumbnails in Explorer)
@@ -1147,44 +1148,94 @@ function calc(){const a=num('es1'),b=num('es2'),c=num('es3');$('esr').textConten
  const s=num('sp1'),e=num('sp2'),n=num('sp3');if(s>0){const left=s-e,mt=left*0.335;$('spr').textContent=left.toFixed(0)+' g left (≈'+mt.toFixed(0)+' m). '+(n>0?(left>=n*1.05?'Enough, with '+(left-n).toFixed(0)+' g to spare.':left>=n?'Just barely — risky.':'Not enough: short by '+(n-left).toFixed(0)+' g.'):'')}}
 document.querySelectorAll('#tools input').forEach(i=>i.oninput=calc);
 
-/* 3D G-code viewer: parses extrusion moves, follows the live print by byte position or layer */
-const G={seg:null,lay:null,off:[],n:0,L:0,yaw:-.6,pit:.45,zm:1,cx:0,cy:0,cz:0,R:100,cur:-1};
-$('gf').onchange=e=>{const f=e.target.files[0];if(!f)return;$('ginfo').textContent='Reading '+f.name+'…';const r=new FileReader();r.onload=()=>{parseG(r.result,f.name);G.size=f.size;cacheSet(f.name,r.result,f.size)};r.readAsText(f)};
-function parseG(t,name,cached){const max=2e5;let kx=false,ky=false,x=0,y=0,z=0,e=0,rel=false,relE=false,lz=-1,L=-1,pos=0,fil=0;const S=[],Ly=[],off=[];
- const lines=t.split('\n');const step=Math.max(1,Math.ceil(lines.length/(max*1.4)));
- for(let i=0;i<lines.length;i++){const l=lines[i];pos+=l.length+1;const c=l.indexOf(';'),cmd=(c>=0?l.slice(0,c):l).trim().toUpperCase();if(!cmd)continue;
-  if(cmd==='G91'){rel=true;relE=true;continue}if(cmd==='G90'){rel=false;relE=false;continue}if(cmd==='M83'){relE=true;continue}if(cmd==='M82'){relE=false;continue}
-  if(cmd.startsWith('G92')){const m=/E(-?[\d.]+)/.exec(cmd);if(m)e=+m[1];continue}
-  if(!(cmd.startsWith('G1')||cmd.startsWith('G0')))continue;
-  let nx=x,ny=y,nz=z,ne=e,hasE=false;for(const w of cmd.split(/\s+/)){const v=+w.slice(1);if(isNaN(v))continue;
-   switch(w[0]){case'X':nx=rel?x+v:v;kx=true;break;case'Y':ny=rel?y+v:v;ky=true;break;case'Z':nz=rel?z+v:v;break;case'E':ne=relE?e+v:v;hasE=true}}
-  if(hasE&&ne>e&&kx&&ky&&(x||y)&&(nx!==x||ny!==y)){fil+=ne-e;if(nz!==lz){lz=nz;L++;off.push(pos)}if(i%step===0||L<3){S.push(x,y,z,nx,ny,nz);Ly.push(L)}}
-  x=nx;y=ny;z=nz;e=ne}
- if(!S.length){$('ginfo').textContent='No extrusion moves found in '+name;return}
- G.seg=new Float32Array(S);G.lay=new Uint16Array(Ly);G.off=off;G.L=L+1;G.n=Ly.length;G.size=pos;
- let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(let i=0;i<S.length;i+=3)for(let k=0;k<3;k++){a[k]=Math.min(a[k],S[i+k]);b[k]=Math.max(b[k],S[i+k])}
- G.cx=(a[0]+b[0])/2;G.cy=(a[1]+b[1])/2;G.cz=(a[2]+b[2])/2;G.R=Math.max(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2||50;G.z0=a[2];
- const g=fil*2.98/1000;$('ginfo').textContent=name+' · '+G.L+' layers · '+(fil/1000).toFixed(1)+' m · ≈'+g.toFixed(0)+' g PLA';$('sp3').value=g.toFixed(0);calc();post('/api/job',{g:g.toFixed(1)});
- $('gl').max=G.L-1;$('gl').value=G.L-1;G.cur=G.L-1;g3()}
-function liveLayer(){if(!S||!G.seg)return-1;if(S.layers)return Math.min(G.L-1,Math.round(S.layer*G.L/S.layers));
+/* v1.46 3D viewer, in the manner of Fusion: a solid grey part on the bed, free camera, view cube. WebGL; one box per move, all in one draw */
+const G={seg:null,off:[],L:0,yaw:.6,pit:.5,d:400,tx:110,ty:110,tz:10,cur:-1,mode:'part',size:0,name:'',first:[]};
+$('gf').onchange=e=>{const f=e.target.files[0];if(!f)return;$('ginfo').textContent='Reading '+f.name+'…';const r=new FileReader();r.onload=()=>{setTimeout(()=>{parseG(r.result,f.name);G.size=f.size;cacheSet(f.name,r.result,f.size)},30)};r.readAsText(f);e.target.value=''};
+/* what is kept of each extrusion: start, end, layer, kind (0 wall, 1 the rest, 2 support and brim) and height. Tiny moves in a row become one: the bigger the file, the bigger what counts as tiny */
+function parseG(t,name){const hasL=/^;(LAYER:|LAYER_CHANGE)/m.test(t.slice(0,4e6)),tol=Math.min(.6,Math.max(.05,t.length/6e7)),W=/([XYZEF])(-?\d*\.?\d+)/g;
+ let D=new Float32Array(8*65536),n=0,x=0,y=0,z=0,e=0,rel=false,relE=false,kx=false,ky=false,L=hasL?-1:0,lz=-1,h=.2,ty=1,sx=0,sy=0,sz=0,run=false,fil=0,i=0,nL=0;const off=[],Z=[];
+ const flush=()=>{if(run&&(sx!==x||sy!==y)){if(n*8+8>D.length){const q=new Float32Array(D.length*2);q.set(D);D=q}D.set([sx,sy,sz,x,y,ty,Math.max(0,L),h],n*8);n++}run=false};
+ while(i<t.length){let j=t.indexOf('\n',i);if(j<0)j=t.length;const c=t.charCodeAt(i);
+  if(c===59){if(hasL&&(t.startsWith(';LAYER:',i)||t.startsWith(';LAYER_CHANGE',i))){flush();L++;off.push(i)}
+   else if(t.startsWith(';TYPE:',i)){flush();const k=t.slice(i+6,j).toLowerCase();ty=/support|skirt|brim|prime|custom/.test(k)?2:/wall|perimeter|skin|top|bottom surface|bridge/.test(k)&&!/inner/.test(k)?0:1}}
+  else if(c===71||c===77){const l=t.slice(i,j),k=l.slice(0,4);
+   if(k==='G90 '||l==='G90'||l==='G90\r'){rel=false;relE=false}else if(k==='G91 '||l==='G91'||l==='G91\r'){rel=true;relE=true}else if(l.startsWith('M82'))relE=false;else if(l.startsWith('M83'))relE=true;
+   else if(l.startsWith('G92')){const m=/E(-?\d*\.?\d+)/.exec(l);if(m)e=+m[1]}
+   else if(/^G[01]\s*[XYZEF]/.test(l)){const sc=l.indexOf(';'),q=sc>0?l.slice(0,sc):l;let nx=x,ny=y,nz=z,ne=e,m;W.lastIndex=0;
+    while((m=W.exec(q))){const v=+m[2];switch(m[1]){case'X':nx=rel?x+v:v;kx=true;break;case'Y':ny=rel?y+v:v;ky=true;break;case'Z':nz=rel?z+v:v;break;case'E':ne=relE?e+v:v}}
+    const ext=ne>e&&kx&&ky&&(nx!==x||ny!==y)&&(!hasL||L>=0);if(ne>e)fil+=ne-e;
+    if(ext){if(nz!==lz){flush();if(!hasL&&lz>=0){L++}if(!hasL)off.push(i);if(lz>=0&&nz>lz&&nz-lz<.8)h=nz-lz;else if(lz<0)h=Math.min(.4,nz||.2);lz=nz}
+     if(run&&Math.hypot(x-sx,y-sy)>=tol){flush()}
+     if(!run){run=true;sx=x;sy=y;sz=nz}
+     x=nx;y=ny;z=nz;e=ne;Z[Math.max(0,L)]=nz;if(Math.hypot(x-sx,y-sy)>=tol)flush()}
+    else{flush();x=nx;y=ny;z=nz;e=ne}}}
+  i=j+1}
+ flush();if(!n){$('ginfo').textContent='No extrusion moves found in '+name;return}
+ G.seg=D.subarray(0,n*8);G.n=n;G.off=off;G.L=Math.max(0,L)+1;G.size=t.length;G.name=name;G.Z=Z;G.first=[];
+ {let l=-1;for(let k=0;k<n;k++){const v=D[k*8+6];while(l<v){l++;G.first[l]=k}}G.first[G.L]=n}
+ const lo=[1e9,1e9,0],hi=[-1e9,-1e9,0];for(let k=0;k<n;k++){const o=k*8;if(D[o+5]===2)continue;for(const [a,b] of [[D[o],D[o+1]],[D[o+3],D[o+4]]]){if(a<lo[0])lo[0]=a;if(a>hi[0])hi[0]=a;if(b<lo[1])lo[1]=b;if(b>hi[1])hi[1]=b}if(D[o+2]>hi[2])hi[2]=D[o+2]}
+ if(lo[0]>hi[0]){lo[0]=lo[1]=0;hi[0]=hi[1]=220}G.lo=lo;G.hi=hi;gFit();
+ const a=actSp(),g=fil*2.40528/1000*(dens[a&&a.t]||1.24);$('ginfo').textContent=name+' · '+G.L+' layers · '+(hi[0]-lo[0]).toFixed(0)+' × '+(hi[1]-lo[1]).toFixed(0)+' × '+hi[2].toFixed(1)+' mm · ≈ '+g.toFixed(0)+' g';$('sp3').value=g.toFixed(0);calc();
+ /* the weight goes to the printer only if it is the file being printed, or nothing is */
+ if(S&&(S.st!=='printing'||gIsJob(name)))post('/api/job',{g:g.toFixed(1)}).catch(()=>{});
+ $('gl').max=G.L;$('gl').min=1;G.cur=G.L-1;gGl.up=true;gSync();g3()}
+const gBase=s=>String(s||'').replace(/\.(gcode|gco|g)$/i,'').toLowerCase(),gIsJob=n=>!!S&&(gBase(n)===gBase(S.file)||(S.fsz>0&&G.size===S.fsz));
+function gFit(){const l=G.lo||[0,0,0],h=G.hi||[220,220,40];G.tx=(l[0]+h[0])/2;G.ty=(l[1]+h[1])/2;G.tz=h[2]/2;G.d=Math.max(30,Math.hypot(h[0]-l[0],h[1]-l[1],h[2])*1.65)}
+function liveLayer(){if(!S||!G.seg||S.st!=='printing')return-1;if(S.layer>0)return Math.min(G.L-1,S.layer-1);
  if(S.pct>=0){const p=S.pct/100*G.size;let i=0;while(i<G.off.length&&G.off[i]<=p)i++;return Math.max(0,i-1)}return-1}
-function g3(){const c=$('g3'),r=c.getBoundingClientRect(),dp=devicePixelRatio||1;if(!r.width||!G.seg)return;c.width=r.width*dp;c.height=r.height*dp;
- const x=c.getContext('2d');x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,r.width,r.height);
- const cy=Math.cos(G.yaw),sy=Math.sin(G.yaw),cp=Math.cos(G.pit),sp=Math.sin(G.pit),k=Math.min(r.width,r.height)/(G.R*2.6)*G.zm,ox=r.width/2,oy=r.height/2;
- const P=(X,Y,Z)=>{X-=G.cx;Y-=G.cy;Z-=G.cz;const a=X*cy-Y*sy,b=X*sy+Y*cy;return[ox+a*k,oy-(Z*sp-b*cp)*k]};
- // bed outline
- x.strokeStyle='#26262a';x.lineWidth=1;x.beginPath();const z0=G.cz-G.R*0;[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].forEach(([u,v],i)=>{const q=P(G.cx+u*G.R*1.2,G.cy+v*G.R*1.2,G.z0);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.stroke();
- const cur=G.cur,s=G.seg,ly=G.lay;x.lineWidth=1.2;
- [['#3a3a40',l=>l<cur-1],['#8b8b93',l=>l===cur-1],['#ff9d45',l=>l===cur]].forEach(([col,f])=>{x.strokeStyle=col;x.beginPath();
-  for(let i=0;i<G.n;i++){const l=ly[i];if(l>cur||!f(l))continue;const a=P(s[i*6],s[i*6+1],s[i*6+2]),b=P(s[i*6+3],s[i*6+4],s[i*6+5]);x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1])}x.stroke()});
- x.fillStyle='#8b8b93';x.font='12px system-ui';x.fillText('Layer '+(cur+1)+' / '+G.L,10,18)}
-(()=>{const c=$('g3');let d=null,pin=0;c.onpointerdown=e=>{d=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointerup=()=>d=null;
- c.onpointermove=e=>{if(!d)return;G.yaw+=(e.clientX-d[0])/150;G.pit=Math.max(.1,Math.min(1.5,G.pit+(e.clientY-d[1])/150));d=[e.clientX,e.clientY];g3()};
- c.onwheel=e=>{e.preventDefault();G.zm=Math.max(.3,Math.min(8,G.zm*(e.deltaY<0?1.15:.87)));g3()};
- c.addEventListener('touchmove',e=>{if(e.touches.length===2){const t=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pin)G.zm=Math.max(.3,Math.min(8,G.zm*t/pin));pin=t;d=null;g3()}},{passive:true});c.addEventListener('touchend',()=>pin=0)})();
-$('gl').oninput=()=>{$('gfollow').checked=false;G.cur=+$('gl').value;g3()};
-setInterval(()=>{if(tab!=='v3d'||!G.seg||!$('gfollow').checked)return;const l=liveLayer();if(l>=0&&l!==G.cur){G.cur=l;$('gl').value=l;g3()}},1500);
-document.querySelector('[data-t=v3d]').addEventListener('click',()=>setTimeout(g3,30));addEventListener('resize',()=>{if(tab==='v3d')g3()});
+function gSync(){$('gl').value=G.cur+1;$('glt').textContent=G.seg?'Layer '+(G.cur+1)+' / '+G.L+(G.Z&&G.Z[G.cur]?' · '+G.Z[G.cur].toFixed(2)+' mm':''):'';document.querySelectorAll('#gmode button').forEach(b=>b.classList.toggle('on',b.dataset.m===G.mode))}
+/* ---- drawing ---- */
+const gGl={g:null,up:false,bad:false,q:1,ms:0};
+function gInit(){const c=$('g3'),g=c.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:true});const ia=g&&g.getExtension('ANGLE_instanced_arrays');if(!g||!ia){gGl.bad=true;$('ginfo').textContent='This browser cannot draw in 3D (no WebGL)';return false}
+ const mk=(v,f)=>{const p=g.createProgram();[[g.VERTEX_SHADER,v],[g.FRAGMENT_SHADER,f]].forEach(([t,s])=>{const h=g.createShader(t);g.shaderSource(h,s);g.compileShader(h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(h));g.attachShader(p,h)});return p};
+ /* a box stretched along each move, with a rounded look: the sides lean their light outwards */
+ const p=mk('attribute vec3 q;attribute vec3 nn;attribute vec3 a;attribute vec3 b;attribute vec2 k;uniform mat4 M;uniform float cur,mode;varying vec3 N;varying vec3 C;void main(){vec2 d=b.xy-a.xy;float l=max(length(d),.001);d/=l;vec2 s=vec2(-d.y,d.x);float w=.24;vec3 P=vec3(mix(a.xy,b.xy,q.x)+d*(q.x-.5)*.3+s*q.y*w,a.z+(q.z-1.)*k.y);N=vec3(s*nn.y,nn.z);float t=b.z;float y=k.x;vec3 g=vec3(.68,.68,.70);if(mode>.5){g=t<.5?vec3(.60,.61,.64):t<1.5?vec3(.36,.37,.40):vec3(.26,.30,.36);}else if(t>1.5)g=vec3(.42,.43,.46);if(y>cur-.5&&mode>.5)g=vec3(1.,.55,.18);C=g;gl_Position=M*vec4(P,1.);}',
+  'precision mediump float;varying vec3 N;varying vec3 C;uniform vec3 L;void main(){vec3 n=normalize(N);float d=max(dot(n,L),0.);float f=.42+.5*d+.16*max(n.z,0.);gl_FragColor=vec4(C*f,1.);}');
+ ['q','nn','a','b','k'].forEach((s,i)=>g.bindAttribLocation(p,i,s));g.linkProgram(p);
+ const l=mk('attribute vec3 v;attribute vec4 c;uniform mat4 M;varying vec4 K;void main(){K=c;gl_Position=M*vec4(v,1.);}','precision mediump float;varying vec4 K;void main(){gl_FragColor=vec4(K.rgb*K.a,K.a);}');g.bindAttribLocation(l,0,'v');g.bindAttribLocation(l,1,'c');g.linkProgram(l);
+ /* box: top, two sides and the ends */
+ const B=[],Q=(a,b,c,d,n)=>[a,b,c,a,c,d].forEach(v=>B.push(...v,...n));Q([0,-1,1],[1,-1,1],[1,1,1],[0,1,1],[0,0,1]);Q([0,-1,0],[1,-1,0],[1,-1,1],[0,-1,1],[0,-1,.25]);Q([0,1,0],[1,1,0],[1,1,1],[0,1,1],[0,1,.25]);Q([0,-1,0],[0,1,0],[0,1,1],[0,-1,1],[0,0,.3]);Q([1,-1,0],[1,1,0],[1,1,1],[1,-1,1],[0,0,.3]);
+ const vb=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,vb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(B),g.STATIC_DRAW);
+ const V=[],ln=(a,b,c)=>V.push(...a,...c,...b,...c);for(let i=0;i<=220;i+=10){const c=i%50===0||i===220?[.62,.63,.67,.5]:[.5,.5,.55,.22];ln([i,0,0],[i,220,0],c);ln([0,i,0],[220,i,0],c)}
+ ln([0,0,.05],[30,0,.05],[.94,.36,.36,1]);ln([0,0,.05],[0,30,.05],[.36,.75,.48,1]);ln([0,0,0],[0,0,30],[.4,.6,1,1]);const lb=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,lb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(V),g.STATIC_DRAW);
+ Object.assign(gGl,{g,ia,p,l,vb,lb,ln:V.length/7,ib:g.createBuffer(),nv:B.length/6,uM:g.getUniformLocation(p,'M'),uC:g.getUniformLocation(p,'cur'),uO:g.getUniformLocation(p,'mode'),uL:g.getUniformLocation(p,'L'),lM:g.getUniformLocation(l,'M')});return true}
+const mMul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o};
+function gCam(asp){const cy=Math.cos(G.yaw),sy=Math.sin(G.yaw),cp=Math.cos(G.pit),sp=Math.sin(G.pit),R=[cy,sy,0],F=[sy*cp*-1,cy*cp,-sp];
+ /* right, up, forward of the camera; it looks at the target from d mm away */
+ const up=[-sy*sp*1,cy*sp,cp],E=[G.tx-F[0]*G.d,G.ty-F[1]*G.d,G.tz-F[2]*G.d],dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const V=new Float32Array([R[0],up[0],-F[0],0,R[1],up[1],-F[1],0,R[2],up[2],-F[2],0,-dt(R,E),-dt(up,E),dt(F,E),1]),f=1/Math.tan(.33),n=Math.max(1,G.d/60),fr=G.d*4+900;
+ return{M:mMul(new Float32Array([f/asp,0,0,0,0,f,0,0,0,0,(fr+n)/(n-fr),-1,0,0,2*fr*n/(n-fr),0]),V),R,up,F}}
+let gRaf=0;function g3(){if(!gRaf)gRaf=requestAnimationFrame(()=>{gRaf=0;gDraw()})}
+function gDraw(){const c=$('g3'),r=c.getBoundingClientRect();if(!r.width||gGl.bad||(!gGl.g&&!gInit()))return;const g=gGl.g,mv=!!G.drag,dp=Math.min(2,devicePixelRatio||1)*(mv?gGl.q:1),w=Math.round(r.width*dp),h=Math.round(r.height*dp),t0=performance.now();if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ g.viewport(0,0,w,h);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.enable(g.DEPTH_TEST);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);const K=gCam(w/h);G.K=K;
+ for(let i=0;i<5;i++)gGl.ia.vertexAttribDivisorANGLE(i,0);g.useProgram(gGl.l);g.uniformMatrix4fv(gGl.lM,false,K.M);g.bindBuffer(g.ARRAY_BUFFER,gGl.lb);g.enableVertexAttribArray(0);g.enableVertexAttribArray(1);[2,3,4].forEach(i=>g.disableVertexAttribArray(i));g.vertexAttribPointer(0,3,g.FLOAT,false,28,0);g.vertexAttribPointer(1,4,g.FLOAT,false,28,12);g.drawArrays(g.LINES,0,gGl.ln);
+ if(G.seg){g.useProgram(gGl.p);g.uniformMatrix4fv(gGl.uM,false,K.M);g.uniform1f(gGl.uC,G.cur);g.uniform1f(gGl.uO,G.mode==='part'?0:1);const L=[-K.F[0]*.5+K.up[0]*.5-K.R[0]*.5,-K.F[1]*.5+K.up[1]*.5-K.R[1]*.5,-K.F[2]*.5+K.up[2]*.5],m=Math.hypot(...L);g.uniform3f(gGl.uL,L[0]/m,L[1]/m,L[2]/m);
+  g.bindBuffer(g.ARRAY_BUFFER,gGl.vb);g.enableVertexAttribArray(0);g.enableVertexAttribArray(1);g.vertexAttribPointer(0,3,g.FLOAT,false,24,0);g.vertexAttribPointer(1,3,g.FLOAT,false,24,12);
+  g.bindBuffer(g.ARRAY_BUFFER,gGl.ib);if(gGl.up){g.bufferData(g.ARRAY_BUFFER,G.seg,g.STATIC_DRAW);gGl.up=false}
+  [[2,3,0],[3,3,12],[4,2,24]].forEach(([i,n,o])=>{g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,g.FLOAT,false,32,o);gGl.ia.vertexAttribDivisorANGLE(i,1)});
+  gGl.ia.drawArraysInstancedANGLE(g.TRIANGLES,0,gGl.nv,G.first[Math.min(G.L,G.cur+1)]||G.n)}
+ if(mv){g.finish();gGl.ms=performance.now()-t0;gGl.q=Math.max(.35,Math.min(1,gGl.q*(gGl.ms>45?.8:gGl.ms<18?1.1:1)))}/* slow machine: fewer pixels while it moves */
+ const q=K.R,u=K.up,f=K.F;$('gcube').firstElementChild.style.transform='matrix3d('+[q[0],-u[0],-f[0],0,q[1],-u[1],-f[1],0,q[2],-u[2],-f[2],0,0,0,0,1].map(v=>v.toFixed(5)).join(',')+')'}
+/* ---- camera ---- */
+let gAn=0;function gGo(yaw,pit){let y0=G.yaw,p0=G.pit;while(yaw-y0>Math.PI)yaw-=2*Math.PI;while(yaw-y0<-Math.PI)yaw+=2*Math.PI;const t0=performance.now(),id=++gAn,st=()=>{if(id!==gAn)return;const k=Math.min(1,(performance.now()-t0)/280),e=1-Math.pow(1-k,3);G.yaw=y0+(yaw-y0)*e;G.pit=p0+(pit-p0)*e;g3();if(k<1)requestAnimationFrame(st)};st()}
+function gPan(dx,dy){const r=$('g3').getBoundingClientRect(),k=2*G.d*Math.tan(.33)/r.height,K=G.K;if(!K)return;for(const [a,i] of [['tx',0],['ty',1],['tz',2]])G[a]+=(-K.R[i]*dx+K.up[i]*dy)*k}
+const gZoom=k=>{G.d=Math.max(8,Math.min(1500,G.d*k))};
+(()=>{const c=$('g3'),P=new Map();let two=null,tap=0,moved=0;
+ c.onpointerdown=e=>{gAn++;P.set(e.pointerId,[e.clientX,e.clientY]);try{c.setPointerCapture(e.pointerId)}catch(x){}two=null;moved=0;G.drag=1};
+ const up=e=>{if(!P.delete(e.pointerId))return;two=null;if(!P.size){G.drag=0;g3();if(moved<6&&e.type==='pointerup'){const t=Date.now();if(t-tap<350){gFit();gGo(.6,.5);tap=0}else tap=t}}};c.onpointerup=up;c.onpointercancel=up;
+ c.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];moved+=Math.abs(dx)+Math.abs(dy);P.set(e.pointerId,[e.clientX,e.clientY]);
+  if(P.size===2){const [a,b]=[...P.values()],n={d:Math.hypot(a[0]-b[0],a[1]-b[1]),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2};if(two){if(two.d>0&&n.d>0)gZoom(two.d/n.d);gPan(n.x-two.x,n.y-two.y)}two=n}
+  else if(P.size===1){if(e.buttons&6||e.shiftKey)gPan(dx,dy);else{G.yaw-=dx/160;G.pit=Math.max(-1.5708,Math.min(1.5708,G.pit+dy/160))}}g3()};
+ c.oncontextmenu=e=>e.preventDefault();c.addEventListener('wheel',e=>{e.preventDefault();gZoom(e.deltaY<0?.87:1.15);g3()},{passive:false});
+ c.addEventListener('webglcontextlost',e=>{e.preventDefault();gGl.g=null});c.addEventListener('webglcontextrestored',()=>{gGl.up=true;g3()})})();
+document.querySelectorAll('#gcube [data-v]').forEach(b=>b.onclick=()=>{const v=b.dataset.v.split(',');gGo(+v[0],+v[1])});
+$('gfit').onclick=()=>{gFit();gGo(.6,.5)};
+document.querySelectorAll('#gmode button').forEach(b=>b.onclick=()=>{G.mode=b.dataset.m;LS.set('g:mode',G.mode);gSync();g3()});
+$('gl').oninput=()=>{$('gfollow').checked=false;G.cur=+$('gl').value-1;gSync();g3()};
+$('gfollow').onchange=()=>{if(!$('gfollow').checked)return;const l=liveLayer();G.cur=l>=0?l:G.L-1;gSync();g3()};
+setInterval(()=>{if(tab!=='v3d'||!G.seg||!$('gfollow').checked||!gIsJob(G.name))return;const l=liveLayer();if(l>=0&&l!==G.cur){G.cur=l;gSync();g3()}},1500);
+/* the print in progress opens by itself when the cloud keeps its G-code */
+let gTried='';document.querySelector('[data-t=v3d]').addEventListener('click',()=>{if(LS.get('g:mode'))G.mode=LS.get('g:mode');gSync();setTimeout(g3,30);if(S&&S.st==='printing'&&S.file&&S.cfg&&S.cfg.ib&&gTried!==S.file&&!(G.seg&&gIsJob(G.name))){gTried=S.file;f3d({o:S.file},1)}});addEventListener('resize',()=>{if(tab==='v3d')g3()});
 
 /* Spools: list lives on the ESP32; the ESP32 itself subtracts each print from the active spool */
 let SP={a:'',s:[]},spRem=0;
@@ -1336,7 +1387,7 @@ async function cacheSet(name,text,size){try{const d=await DBP();const st=d.trans
 async function cacheFind(size){try{const d=await DBP();return await new Promise(res=>{const st=d.transaction('f').objectStore('f'),k=st.getAllKeys();k.onsuccess=()=>{const key=k.result.find(x=>+x.split('|')[1]===size);if(!key)return res(null);const g=st.get(key);g.onsuccess=()=>res({name:key.split('|').slice(2).join('|'),text:g.result})}})}catch(e){return null}}
 let triedSz=0;
 setInterval(async()=>{if(!S||!S.fsz||triedSz===S.fsz||(S.st!=='printing'&&S.st!=='heating'))return;if(G.seg&&G.size===S.fsz)return;triedSz=S.fsz;const f=await cacheFind(S.fsz);
- if(f){parseG(f.text,f.name,true);$('ginfo').textContent='Following '+f.name+' (opened on this device before)'}else if(!G.seg)$('ginfo').textContent='Printing '+S.file+'. Open its .gcode here once and next time it loads by itself.'},3000);
+ if(f){parseG(f.text,f.name);$('ginfo').textContent='Following '+f.name+' (opened on this device before)'}else if(!G.seg)$('ginfo').textContent='Printing '+S.file+'. Open its .gcode here once and next time it loads by itself.'},3000);
 if(!window.REMOTE)try{const c=JSON.parse(LS.get('c:state')||'null');if(c&&c.cfg){S=c;render();lastSt='';$('wifi').textContent='Connecting…'}}catch(e){S=null}/* v1.29: the page opens with what it showed last */
 poll();temps();loadHist();logs();loadSp();setInterval(temps,60000);
 /* ---- v1.4: remote access ---- */
