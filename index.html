@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.46.0">
+<meta name="app-version" content="1.47.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -54,6 +54,7 @@ section{display:none;height:100%}section.act{display:block}
 .file{font-size:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slide.tn b{flex:1;text-align:center;min-width:0}.tn .btn{min-width:52px;margin:0}
 #gbox{flex:1;min-height:280px;position:relative;border-radius:14px;overflow:hidden;background:linear-gradient(#5a5d64,#33353a 55%,#232428)}@media(max-width:700px){#gbox{min-height:54vh}#gbot{flex-wrap:wrap}#gbot #glt{flex:1}#gbot #gl{order:3;flex:1 0 100%!important}}#g3{width:100%;height:100%;display:block;position:absolute;inset:0;touch-action:none;cursor:grab}#gcube{position:absolute;right:26px;top:26px;width:52px;height:52px;perspective:400px}#gcube>div{width:52px;height:52px;transform-style:preserve-3d;position:relative}#gcube button{all:unset;box-sizing:border-box;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 11px system-ui;color:#2b2d31;background:rgba(222,224,229,.93);border:1px solid #8d9098;cursor:pointer;backface-visibility:hidden;-webkit-backface-visibility:hidden}#gcube button:hover{background:#ffc98f}#gfit{position:absolute;right:14px;bottom:12px;margin:0}#gmode button{min-height:44px;padding:0 14px}#gmode button.on{color:var(--tx);border-color:var(--hot)}
+#obM{display:block;width:min(100%,52vh);aspect-ratio:1;margin:8px auto}#obM .bed{fill:var(--s2);stroke:var(--ln)}#obM .ob{cursor:pointer;outline:none}#obM .ob rect{fill:#8b8b93;stroke:#c9c9cf;stroke-width:1}#obM .ob:hover rect,#obM .ob:focus rect{stroke:var(--hot);stroke-width:2}#obM .ob.x rect{fill:none;stroke:var(--bad);stroke-dasharray:4 3}#obM text{font:600 12px system-ui;text-anchor:middle;fill:#111;pointer-events:none}#obM .x text{fill:var(--bad)}
 #swc{align-items:center;gap:12px;background:var(--tint,#2a1a0e);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}#swc .dot{width:22px;height:22px;flex:none;border:1px solid rgba(255,255,255,.25)}#swc b{display:block;font-size:19px;font-weight:600}#swc span{font-size:12px;color:var(--mu)}#swc div{min-width:0}
 .kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .kv div{background:var(--s2);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}
@@ -281,6 +282,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
     <div class="slide tn" data-k="flow"><label>Flow</label><span class="btn g sm" data-d="-2" aria-label="Less flow">−</span><b class="num"></b><span class="btn g sm" data-d="2" aria-label="More flow">+</span></div>
     <div class="slide tn" data-k="zstep"><label>Nozzle</label><span class="btn g sm" data-d="-2" aria-label="Closer to the bed">↓ Closer</span><b class="num"></b><span class="btn g sm" data-d="2" aria-label="Away from the bed">↑ Away</span></div>
     <small style="color:var(--mu);display:block;margin:2px 0 8px">Only for this print. Nozzle: 0.02 mm each time, for a first layer that does not stick (closer) or looks scratched (away).</small></details>
+   <div class="ctl" id="obD" style="display:none;align-items:center"><button type="button" class="btn g sm" id="obB" style="margin:0">Cancel one piece…</button><span id="obS" style="color:var(--hot);font-size:13px"></span></div>
    <div class="slide" id="plR" style="display:none"><label for="plI">Pause at layer</label><input id="plI" type="number" min="2" inputmode="numeric" style="width:84px;min-height:40px"><span class="btn g sm" id="plB" style="margin:0">Set</span></div>
    <details><summary style="cursor:pointer;color:var(--mu);font-size:13px;min-height:32px;display:flex;align-items:center">Fan and more</summary>
     <div class="slide"><label>Fan</label><input type="range" id="sf" min="0" max="100" step="5" value="0" style="accent-color:var(--mu)"><b class="num" id="sfv">off</b></div>
@@ -482,6 +484,8 @@ M27 S10 ; report SD progress every 10 s</pre>
  <label for="hedn">Name</label><input id="hedn" maxlength="60" autocomplete="off">
  <label>How did it come out?</label><div class="seg"><button type="button" data-r="ok">✓ Good</button><button type="button" data-r="fail">✕ Failed</button></div>
  <div class="acts"><button class="btn g" id="hedp" type="button" title="Starts this file again from the SD">▶ Print again</button><button class="btn g" id="hedx" type="button">Cancel</button><button class="btn" id="heds" type="button">Save</button></div></div></div>
+<div class="hed" id="obW" role="dialog" aria-modal="true" aria-labelledby="obT"><div class="card"><h3 id="obT">Cancel one piece</h3><p class="sub" id="obH"></p>
+ <svg id="obM" viewBox="0 0 220 220" role="group" aria-label="The bed from above"></svg><div class="acts"><button class="btn g" id="obX" type="button">Close</button></div></div></div>
 <div class="hed" id="spe" role="dialog" aria-modal="true" aria-labelledby="spet"><div class="card"><h3 id="spet">Edit spool</h3><p class="sub">A new name also corrects the prints in History.</p>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px"><div style="grid-column:1/-1"><label for="e_n">Name</label><input id="e_n" maxlength="28" autocomplete="off"></div>
  <div><label for="e_t">Type</label><select id="e_t"></select></div><div><label for="e_c">Colour</label><input id="e_c" type="color" style="padding:4px;height:44px"></div>
@@ -608,6 +612,16 @@ const LY=12,lyY=n=>172-n*9.5;
 let stkK='';function stack(p,c){const v=Math.min(LY,p/100*LY),n=Math.ceil(v-.001),k=n+c+Math.round(v*20);if(k===stkK)return;stkK=k;const g=$('stk');g.setAttribute('class',c);
  g.querySelectorAll('.ly').forEach((l,i)=>{l.setAttribute('class','ly'+(i<n?' on':'')+(c==='run'&&i===n-1?' now':''));l.style.opacity=i===n-1&&i<n&&c==='run'?.45+.55*(v-(n-1)):''});
  $('noz').style.transform='translateY('+(c===''||c==='done'?lyY(LY-1)-24:lyY(Math.max(0,n-1))-2)+'px)'}
+/* v1.47 cancel one piece: the bed from above, tap the one that came loose */
+let obK='';function obUI(s){const O=s.st==='printing'&&s.ob||[],on=O.length>1&&s.cfg.tx;$('obD').style.display=on?'':'none';if(!on){obK='';$('obW').classList.remove('on');return}const x=s.obx>>>0,k=JSON.stringify(O)+x+s.obc;if(k===obK)return;obK=k;const m=$('obM');m.textContent='';
+ const E=(t,a,p)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const i in a)e.setAttribute(i,a[i]);p.appendChild(e);return e};E('rect',{x:.5,y:.5,width:219,height:219,rx:6,class:'bed'},m);let gone=0;const gone1=x?O.filter((o,j)=>o[1]>o[0]&&!(x>>>j&1)).length:0;
+ O.forEach((o,i)=>{if(o[1]<=o[0])return;const off=!!(x>>>i&1);if(off)gone++;const g=E('g',{class:'ob'+(off?' x':''),tabindex:0,role:'button','aria-label':(o[4]||'Piece '+(i+1))+(off?', cancelled':'')},m),w=Math.max(10,o[1]-o[0]),h=Math.max(10,o[3]-o[2]);E('title',{},g).textContent=o[4]||'Piece '+(i+1);
+  E('rect',{x:o[0],y:220-o[3],width:w,height:h,rx:3},g);E('text',{x:o[0]+w/2,y:220-o[3]+h/2+4},g).textContent=off?'✕':gone1===1&&LS.get('noegg')!=='1'?'👑':i+1;/* egg: docs/EASTER_EGGS.md (v1.47.0) */g.onclick=()=>obTap(i)});
+ $('obS').textContent=gone?gone+' cancelled':'';$('obH').textContent=s.obc===1?'Tap the piece that went wrong: the printer skips it and goes on with the others. Tap it again to go on with it.':'This file has its pieces marked, but the printer needs the new Marlin to skip one (once, with the microSD).'}
+$('obB').onclick=()=>$('obW').classList.add('on');$('obX').onclick=()=>$('obW').classList.remove('on');$('obW').onclick=e=>{if(e.target.id==='obW')$('obX').click()};
+async function obTap(i){if(S.obc!==1)return toast('The printer needs the new Marlin for this');const x=S.obx>>>0,off=!!(x>>>i&1),n=S.ob[i][4]||'piece '+(i+1),left=S.ob.filter((o,j)=>o[1]>o[0]&&!(x>>>j&1)).length;
+ if(!off&&left<2)return toast('It is the last one: use Cancel');if(!off&&!confirm('Stop printing "'+n+'" and go on with the other '+(left-1)+'?'))return;const o={obx:(off?x&~(1<<i):x|1<<i)>>>0};optSet(o);
+ const r=await post('/api/cmd',{a:off?'obju':'objx',v:i});if(!r.ok){optUndo(o);toast(await r.text())}else toast(off?'Going on with '+n:n+': cancelled, the rest goes on')}
 /* v1.43 automatic power off: its switch saves at once; Live says it is coming and lets you skip it */
 $('f_off').onchange=async()=>{const e=$('f_off'),on=e.checked;if(on&&!(S.cfg.offUrl||S.cfg.ib)){e.checked=false;return toast('Set the Cloud inbox first (it talks to the switch)')}const old=S.cfg.feat;S.cfg.feat=old&~4|(on?4:0);
  const r=await post('/api/config',{feat:S.cfg.feat&15});if(!r.ok){S.cfg.feat=old;e.checked=!on;toast('Not saved')}else toast(on?'It will turn off by itself after a print':'It stays on after a print')};
@@ -641,7 +655,7 @@ function render(){if(S){art(S);pwrUI(S)}
  $('resB').classList.toggle('on',!!s.paused);syncSliders(s);{const w=!!(s.paused||s.sww);if(w&&!lastPaused&&!s.sww)beep();lastPaused=w;pit(!!s.sww);alarm(!!s.sww&&(!s.cfg||(s.cfg.f2&512)!==0))}
  const p=s.pct;$('pct').textContent=p>=0&&(live||s.st==='done')?Math.floor(p)+'%':(s.st==='heating'?'···':'—');
  stack(s.st==='done'?100:live||s.st==='failed'?Math.max(0,p):0,s.st==='failed'?'bad':s.st==='done'?'done':s.st==='heating'||(!live&&s.ht>0)?'hot':live?'run':'');
- $('layer').textContent=[s.layer>0?'Layer '+s.layer+(s.layers?' / '+s.layers:''):'',s.pl?'⏸ at '+s.pl:'',s.sww?(s.fil.name&&SP.b?'Load '+s.fil.name+' and press the knob':'Load it and press the knob'):''].filter(Boolean).join(' · ');swCard(s);plUI(s);tnUI(s);offUI(s);
+ $('layer').textContent=[s.layer>0?'Layer '+s.layer+(s.layers?' / '+s.layers:''):'',s.pl?'⏸ at '+s.pl:'',s.sww?(s.fil.name&&SP.b?'Load '+s.fil.name+' and press the knob':'Load it and press the knob'):''].filter(Boolean).join(' · ');swCard(s);plUI(s);tnUI(s);offUI(s);obUI(s);
  $('file').textContent=s.file||(live?'Print in progress':s.st==='done'?'Last print':'Waiting for the printer');
  $('empty').style.display=live||s.st==='done'?'none':'block';
  $('el').textContent=s.el?fmt(s.el):'—';
