@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.48.0">
+<meta name="app-version" content="1.49.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -398,6 +398,7 @@ M27 S10 ; report SD progress every 10 s</pre>
   <div style="height:14px"></div>
   <div class="sw">Filament change notices (10 min before, and when the printer waits)<input type="checkbox" data-x="256" data-n="Filament change notices"></div>
   <div class="sw">First layer done, a good moment to look at it<input type="checkbox" data-x="1024" data-n="First layer notice"></div>
+  <div class="sw">The print in progress, always in the phone’s notification bar and lock screen<input type="checkbox" data-x="2048" data-n="Print in the notification bar"></div>
   <div class="sw">Alarm at the filament change: music and a voice, until you silence it or load the filament<input type="checkbox" data-x="512" data-n="Filament change alarm"></div>
   <button class="btn g" id="alt" style="margin:4px 0 0">▶ Listen</button></div>
  <div class="card rmok" id="conc"><h3>Connection</h3>
@@ -581,7 +582,7 @@ M27 S10 ; report SD progress every 10 s</pre>
   for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,i<20?350:1200));try{const d=await load(true);const ln=(d.r||'').split('\n').find(l=>l.indexOf(id+'|')===0);if(ln){const p=ln.split('|');return new Response(p.slice(2).join('|'),{status:+p[1]||200})}}catch(e){}}
   return new Response('Sent. Waiting for the printer to confirm…',{status:202})};
  let hidT=0;document.addEventListener('visibilitychange',()=>{clearTimeout(hidT);if(document.hidden)hidT=setTimeout(()=>{if(ws){const w=ws;ws=null;wsUp=there=false;w.close()}},20000);else{wSent=0;wsTry=0;if(ws)wsBeat(true);else wsOpen();beat()}});wsOpen();
- if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{if(R.hush)r.active.postMessage({hush:R.hush})}).catch(()=>{}));
+ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{if(R.hush)r.active.postMessage({hush:R.hush});r.active.postMessage({noegg:localStorage.getItem('noegg')==='1'})}).catch(()=>{}));
 })();
 </script>
 <script>
@@ -651,7 +652,7 @@ $('plB').onclick=async()=>{const v=S.pl?0:+$('plI').value,old=S.pl;if(!old&&!(v>
 function swCard(s){const c=$('swc'),on=s.st==='printing'&&s.swi>=0&&!s.sww;c.style.display=on?'flex':'none';if(!on)return;const x=s.fil&&s.fil.next&&SP.s.find(y=>y.n+' '+y.t===s.fil.next),n=s.swn||[0,0];
  c.firstChild.style.background=x?x.c:'var(--hot)';c.querySelector('b').textContent=(x?x.n:s.fil&&s.fil.next||'Filament change')+' in '+(s.swi<60?'less than 1m':fmt(s.swi).replace(/ \d+s$/,''));
  c.querySelector('span').textContent='Filament change'+(n[1]>1?' '+(n[0]+1)+' of '+n[1]:'')+' at '+new Date(Date.now()+s.swi*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
-function render(){if(S){art(S);pwrUI(S)}
+let nowK=-1;function render(){if(S){art(S);pwrUI(S)}
  if(!S)return;titles();const s=S,live=s.st==='printing'||s.st==='heating';
  $('pname').textContent=s.name;const fresh=s.seen<15;
  $('dot').className='dot '+(s.st==='failed'?'bad':fresh?(s.st==='heating'?'warn':'on'):'');
@@ -659,6 +660,7 @@ function render(){if(S){art(S);pwrUI(S)}
  const q=s.rssi;$('wifi').textContent=q?('Wi-Fi '+(q>-60?'excellent':q>-70?'good':q>-80?'weak':'poor')+' · '+q+' dBm'):'Wi-Fi —';
  $('state').textContent=s.sww?'Change the filament':s.layer===42&&s.st==='printing'&&!s.paused&&LS.get('noegg')!=='1'?'The answer':s.paused?'Paused':s.demo?'Demo · '+LBL[s.st]:(s.st==='printing'&&s.layers&&s.layer===s.layers&&LS.get('noegg')!=='1'?'Last layer ✦':LBL[s.st]);/* egg: docs/EASTER_EGGS.md */
  $('resB').classList.toggle('on',!!s.paused);syncSliders(s);{const w=!!(s.paused||s.sww);if(w&&!lastPaused&&!s.sww)beep();lastPaused=w;pit(!!s.sww);alarm(!!s.sww&&(!s.cfg||(s.cfg.f2&512)!==0))}
+ if(window.REMOTE&&fresh&&!s.quick&&!s.cached&&!(s.age>30000)){const k=s.st==='printing'&&(!s.cfg||s.cfg.f2==null||s.cfg.f2&2048)?1:0;if(k!==nowK){nowK=k;if(!k)swSay('now-off')}}/* v1.49: no print (or switched off): the card of the phone goes */
  const p=s.pct;$('pct').textContent=p>=0&&(live||s.st==='done')?Math.floor(p)+'%':(s.st==='heating'?'···':'—');
  stack(s.st==='done'?100:live||s.st==='failed'?Math.max(0,p):0,s.st==='failed'?'bad':s.st==='done'?'done':s.st==='heating'||(!live&&s.ht>0)?'hot':live?'run':'');
  $('layer').textContent=[s.layer>0?'Layer '+s.layer+(s.layers?' / '+s.layers:''):'',s.pl?'⏸ at '+s.pl:'',s.sww?(s.fil.name&&SP.b?'Load '+s.fil.name+' and press the knob':'Load it and press the knob'):''].filter(Boolean).join(' · ');swCard(s);plUI(s);tnUI(s);offUI(s);obUI(s);
