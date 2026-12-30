@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.50.0">
+<meta name="app-version" content="1.51.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -784,7 +784,10 @@ function pollGap(){if(S&&S.quick){S.quick=0;return 60}const busy=S&&(S.st==='pri
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(pollNow,20)});
 async function temps(){try{T=await (await fetch('/api/temps')).json();draw()}catch(e){}}
 /* v1.29: lists open with what they showed last and refresh behind */
-async function loadHist(){if(!hist.length){try{hist=JSON.parse(LS.get('c:hist')||'[]')}catch(e){hist=[]}if(hist.length)drawHist()}try{hist=await (await (window.REMOTE?fetch:hedge)('/api/history')).json();LS.set('c:hist',JSON.stringify(hist))}catch(e){}drawHist()}
+async function loadHist(){if(!hist.length){try{hist=JSON.parse(LS.get('c:hist')||'[]')}catch(e){hist=[]}if(hist.length)drawHist()}let own=0;try{const l=await (await (window.REMOTE?fetch:hedge)('/api/history')).json();own=1;histJoin(l)}catch(e){}drawHist();
+ if(S&&S.cfg&&S.cfg.ib)try{HC=(await clCall('/api/hist')).items||[];LS.set('c:hc',JSON.stringify(HC));if(own){histJoin(hist.filter(h=>!h.c));drawHist()}}catch(e){}}
+/* v1.51: the board holds the last ones, the cloud all of them. First the board's (their place in the list is how they are edited), then the older ones (c:1) */
+let HC=null;function histJoin(l){if(!HC)try{HC=JSON.parse(LS.get('c:hc')||'[]')}catch(e){HC=[]}const has=new Set(l.map(h=>h.t));hist=l.concat(HC.filter(h=>h.t&&!has.has(h.t)).map(h=>({...h,c:1})));LS.set('c:hist',JSON.stringify(hist))}
 setInterval(()=>{if(tab==='files')document.querySelectorAll('.fe').forEach(e=>{e.textContent=fEnd(e._f)})},20000);
 function drawHist(){const L=$('hlist');L.innerHTML='';
  if(!hist.length){L.innerHTML='<div class="card" style="color:var(--mu)">No prints yet. Finished prints land here with time, heat-up and energy.</div>';return}
@@ -801,7 +804,7 @@ function hedOpen(h,r){hedH=h;hedR=r;hedSel=h.r==='ok'?'ok':'fail';$('hedn').valu
  hedSeg();$('hed').classList.add('on');setTimeout(()=>$('heds').focus(),30)}
 /* v1.22: print a past job again (Settings → Features → Print again from History) */
 $('hedp').onclick=async()=>{const h=hedH;if(!h)return;const i=hist.indexOf(h);if(!confirm('Print "'+h.f+'" again?\nCheck that the bed is clear.'))return;hedClose();
- toast('Starting '+h.f+'…');try{const r=await post('/api/history/reprint',{i,t:h.t||0});const m=await r.text();if(!r.ok&&r.status!==202)throw r.status===403&&/Only on/.test(m)?'the printer needs firmware 1.22 for this':m;
+ toast('Starting '+h.f+'…');try{const r=h.c?await post('/api/files/print',{n:h.n||''}):await post('/api/history/reprint',{i,t:h.t||0});const m=await r.text();if(!r.ok&&r.status!==202)throw r.status===403&&/Only on/.test(m)?'the printer needs firmware 1.22 for this':m;
   toast(r.status===202?'Sent: the printer starts it in a moment':'Printing '+h.f+' again');document.querySelector('nav button[data-t=live]').click()}catch(e){toast('Not started: '+String(e).slice(0,80))}};
 function hedSeg(){document.querySelectorAll('#hed .seg button').forEach(b=>{b.classList.toggle('on',b.dataset.r===hedSel);b.setAttribute('aria-pressed',b.dataset.r===hedSel)})}
 function hedClose(){$('hed').classList.remove('on');hedH=hedR=null}
@@ -812,7 +815,7 @@ addEventListener('keydown',e=>{if(!$('hed').classList.contains('on'))return;if(e
 $('heds').onclick=async()=>{const h=hedH,r=hedR;if(!h)return;const n=$('hedn').value.trim().slice(0,60),nn=n&&n!==h.f?n:'',rr=hedSel!==(h.r==='ok'?'ok':'fail')?hedSel:'';
  hedClose();if(!nn&&!rr)return;const old={f:h.f,r:h.r},i=hist.indexOf(h);if(nn)h.f=nn;if(rr)h.r=rr;hedPaint(r,h);
  /* egg: docs/EASTER_EGGS.md (v1.19.0) */if(rr==='ok'&&old.r!=='ok'&&LS.get('noegg')!=='1'){const g=r.children[0];g.classList.add('flip');setTimeout(()=>g.classList.remove('flip'),600)}
- try{const x=await post('/api/history/edit',{i,t:h.t||0,n:nn,r:rr});if(!x.ok){const m=await x.text();throw x.status===403||x.status===404?'the printer needs firmware 1.19 for this':m}
+ try{if(h.c)await clCall('/api/hist/edit','&t='+h.t+'&n='+encodeURIComponent(nn)+'&r='+rr,1);const x=h.c?{ok:1}:await post('/api/history/edit',{i,t:h.t||0,n:nn,r:rr});if(!x.ok){const m=await x.text();throw x.status===403||x.status===404?'the printer needs firmware 1.19 for this':m}
   toast(rr?(rr==='ok'?'Marked as good':'Marked as failed'):'Renamed')}
  catch(e){h.f=old.f;h.r=old.r;hedPaint(r,h);toast('Not saved: '+String(e).slice(0,70))}};
 async function logs(){if(tab==='console'){try{const j=await (await fetch('/api/log?since='+seq)).json();seq=j.seq;const C=$('con'),f=$('cf').value.toLowerCase(),ht=$('ctemp').checked,end=C.scrollTop+C.clientHeight>=C.scrollHeight-20;
