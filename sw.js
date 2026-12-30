@@ -91,6 +91,8 @@ async function ringAlarm(d) {
   const show = (loud) => self.registration.showNotification(d.title || 'Change the filament now', {
     body: d.body || '', icon: 'icon-192.png', badge: 'badge-96.png', tag: 'ender-alarm', renotify: loud, silent: !loud, requireInteraction: true,
     ...(loud ? { vibrate: [300, 200, 300] } : {}), actions: [{ action: 'quiet', title: 'Silence' }], data: { url: d.url || self.registration.scope } });
+  const id = (/#sw=(\d+)/.exec(d.url || '') || [])[1], c = await caches.open(AL); d.url = '';   // v1.50: Silence is for one change; the next one, minutes later, rings
+  if (id) { const r = await c.match('id'), was = r ? await r.text() : ''; if (was !== id) { await c.put('id', new Response(id)); if (was) { quietTo = 0; await c.delete('until'); } } }
   if (await isQuiet()) return show(false);
   const me = ++ringing;
   for (let i = 0; i < 3; i++) {

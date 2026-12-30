@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.49.0">
+<meta name="app-version" content="1.50.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -397,6 +397,7 @@ M27 S10 ; report SD progress every 10 s</pre>
   <span class="btn" id="saveN">Save</span> <span class="btn g" id="testN">Send a test</span>
   <div style="height:14px"></div>
   <div class="sw">Filament change notices (10 min before, and when the printer waits)<input type="checkbox" data-x="256" data-n="Filament change notices"></div>
+  <div class="sw">Change the filament by hand: the printer only stops and tells you. It never pulls it out, loads it or purges<input type="checkbox" data-x="4096" data-n="Filament change by hand"></div>
   <div class="sw">First layer done, a good moment to look at it<input type="checkbox" data-x="1024" data-n="First layer notice"></div>
   <div class="sw">The print in progress, always in the phone’s notification bar and lock screen<input type="checkbox" data-x="2048" data-n="Print in the notification bar"></div>
   <div class="sw">Alarm at the filament change: music and a voice, until you silence it or load the filament<input type="checkbox" data-x="512" data-n="Filament change alarm"></div>
@@ -1342,7 +1343,8 @@ function alStop(){const p=ALp;ALp=null;if(p&&p.o)try{p.g.gain.cancelScheduledVal
 function alUI(){$('alb').classList.toggle('on',ALon&&!ALq());$('alt').textContent=ALp&&ALp.o?'■ Stop':'▶ Listen'}
 const swSay=m=>{try{const c=navigator.serviceWorker&&navigator.serviceWorker.controller;if(c)c.postMessage(m)}catch(e){}};
 function alHush(local){LS.set('al:q',Date.now()+6e5);alStop();if(!local)swSay('alarm-quiet');if(!local&&S&&S.swq!=null)post0('/api/cmd',{a:'hush',v:0}).catch(()=>{})}
-function alarm(on){if(on&&S.swq&&!ALq())LS.set('al:q',Date.now()+6e5);const was=ALon;ALon=on;if(!on){if(was)alStop();return}
+function alarm(on){if(on&&S.swc&&String(S.swc)!==LS.get('al:c')){if(LS.get('al:c')&&!S.swq)LS.set('al:q',0);LS.set('al:c',String(S.swc))}/* v1.50: another change: what was silenced was the one before */
+ if(on&&S.swq&&!ALq())LS.set('al:q',Date.now()+6e5);const was=ALon;ALon=on;if(!on){if(was)alStop();return}
  if(ALq()){if(+LS.get('al:q')-Date.now()<12e4)LS.set('al:q',Date.now()+12e4);/* silenced: until this change is over */if(ALp)alStop();else alUI();return}if(LS.get('sound')==='0'){if(ALp)alStop()}else{acUp();if(AC&&AC.state==='running')alPlay(300)}alUI()}
 $('alq').onclick=()=>alHush();
 $('alt').onclick=()=>{if(ALp)alStop();else alPlay(17,true)};
