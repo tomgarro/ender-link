@@ -171,6 +171,9 @@ async function nowImage(d, t, egg) {
   g.fillStyle = '#ffc36e'; F(29, 600); if (t.chg) fit(t.chg, x, 360, w); g.fillStyle = '#96969e'; F(29); fit(d.file, x, t.chg ? 406 : 366, w);
   return nowUrl(cv);
 }
+/* v1.51.1: this file updates itself with the notices too. Before, the phone kept the old one until the app was opened, and the card came as bare text ("9%") */
+let updAt = 0;
+self.addEventListener('push', (e) => { if (Date.now() - updAt < 3600000) return; updAt = Date.now(); e.waitUntil(self.registration.update().catch(() => {})); });
 const nowList = () => self.registration.getNotifications({ tag: NOW });
 async function nowOff() { for (const n of await nowList()) if (n.tag === NOW) n.close(); }
 let nowTurn = Promise.resolve();   // one at a time: a phone that wakes up gets several together
