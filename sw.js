@@ -186,9 +186,10 @@ async function showNow1(msg) {
   const o = { body: msg.body || '', icon: 'icon-192.png', badge: 'badge-96.png', tag: NOW, renotify: false, silent: true, data: { url: self.registration.scope, now: d } }; let title = msg.title || 'Printing';
   if (d) {
     const t = nowText(d); title = t.title; o.body = t.body; o.timestamp = d.t;
-    try { o.icon = await nowIcon(d); o.image = await nowImage(d, t, !(await c.match('noegg'))); } catch (e) { /* no canvas here: the plain card */ }
+    try { o.icon = await nowIcon(d); o.image = await nowImage(d, t, !(await c.match('noegg'))); o.body = '';   // v1.51.2 (Tom): the picture says it all; Android always keeps the title, which is also what shows folded and on the lock screen
+      if (t.chg && d.sw < 1800) title = Math.floor(d.p) + '% · filament at ' + nowTime(d.t + d.sw * 1000); } catch (e) { /* no canvas here: the plain card */ }
   }
-  try { await self.registration.showNotification(title, o); } catch (e) { self.nowErr = String(e); if (o.image) { delete o.image; o.icon = 'icon-192.png'; await self.registration.showNotification(title, o).catch(() => {}); } }   // the plain card before none
+  try { await self.registration.showNotification(title, o); } catch (e) { self.nowErr = String(e); if (o.image) { delete o.image; if (d) o.body = nowText(d).body; o.icon = 'icon-192.png'; await self.registration.showNotification(title, o).catch(() => {}); } }   // the plain card before none
   if (late) await nowOff();   // the print was over before this one arrived (a push has to show something)
 }
 async function nowEnd(at) { await (await caches.open('ender-log')).put('now-off', new Response(String(at))); await nowTurn; await nowOff(); }
