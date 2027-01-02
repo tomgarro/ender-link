@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.56.2">
+<meta name="app-version" content="1.56.3">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1161,8 +1161,8 @@ async function goPrint(sd,label){if(!confirm('The printer is off. Turn it on and
  try{await clCall('/go','&n='+encodeURIComponent(sd),1)}catch(e){PW=0;pwrUI(S);toast('Did not start: '+e.message)}}
 async function fDel(f){if(FNoSd){toast('The printer does not see the SD card');return}if(FB){toast('The printer is busy');return}
  if(!confirm('Delete "'+fName2(f)+'" from the SD?'))return;
- FGone[f.n]=Date.now()+60000;FL=FL.filter(x=>x!==f);FQ=FQ.filter(x=>x!==f.n);renderFiles();toast('Deleted');
- try{const r=await post('/api/files/delete',{n:f.n});if(r.status===202)throw 'the printer did not answer';if(!r.ok)throw await r.text()}catch(e){delete FGone[f.n];toast('Not deleted: '+String(e).slice(0,80));loadFiles()}}
+ FGone[f.n]=Date.now()+60000;FL=FL.filter(x=>x!==f);FQ=FQ.filter(x=>x!==f.n);renderFiles();
+ try{const r=await post('/api/files/delete',{n:f.n});if(r.status===202)throw 'the printer did not answer';if(!r.ok)throw await r.text();toast('Deleted')}catch(e){delete FGone[f.n];toast('Not deleted: '+String(e).slice(0,80));loadFiles()}}
 let eT=0,eN=0;$('fh2').onclick=()=>{const n=Date.now();eN=n-eT<900?eN+1:1;eT=n;if(eN<5)return;eN=0;try{if(localStorage.getItem('noegg'))return}catch(e){}
  document.querySelectorAll('#files canvas').forEach(cv=>{if(!cv._b)return;const b=cv._b;let l=0;const iv=setInterval(()=>{drawPv(cv,b,++l,cv._f);if(l>=15)clearInterval(iv)},200)})};
 $('frf').onclick=()=>{const b=$('frf');if(b._n)return;busyB(b,loadFiles(true),400)};$('fnext').onclick=()=>{const f=FL.find(x=>x.n===FQ[0]);if(f)fPrint(f)};
