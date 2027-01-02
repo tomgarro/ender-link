@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.56.0">
+<meta name="app-version" content="1.56.1">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1026,8 +1026,10 @@ function fcard(f,inQ){const d=document.createElement('div');d.className='fc'+(FB
  else{bt('＋ Queue',()=>fQ(f.n,true),1);bt('🗑',()=>fDel(f),1)}
  b.appendChild(a);d.appendChild(b);return d}
 /* v1.56 search and sort. The card keeps no dates: "most recent" is the last time it was printed or sent through the cloud inbox */
-let CLI=[];const fNorm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),fHas=t=>{const q=fNorm($('ffq').value).split(/\s+/).filter(Boolean),n=fNorm(t);return q.every(w=>n.includes(w))};
-const fWhen=f=>{const c=f.o&&CLI.find(e=>e.name===f.o),h=hist.find(x=>x.n&&x.n.toUpperCase()===f.n.toUpperCase());return Math.max(c?c.ts/1000:0,h&&h.t||0)};
+let CLI=[];/* the same file on both sides: the board keeps 43 bytes of the name, the cloud files it under those same ones (gk in ender-inbox) */
+const gkN=n=>{const b=new TextEncoder().encode(String(n).replace(/\.(gcode|gco|g)$/i,'').toLowerCase()).slice(0,43);return new TextDecoder().decode(b).replace(/\uFFFD+$/,'')},onCard=e=>{const l=FL.filter(f=>f.o&&gkN(f.o)===e.n);return l.length===1?l[0]:null};
+const fNorm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),fHas=t=>{const q=fNorm($('ffq').value).split(/\s+/).filter(Boolean),n=fNorm(t);return q.every(w=>n.includes(w))};
+const fWhen=f=>{const c=f.o&&CLI.find(e=>e.n===gkN(f.o)),h=hist.find(x=>x.n&&x.n.toUpperCase()===f.n.toUpperCase());return Math.max(c?c.ts/1000:0,h&&h.t||0)};
 function fView(l){const s=$('ffs').value,v=l.filter(f=>fHas(fName2(f)+' '+f.n));return s==='name'?v.sort((a,b)=>fName2(a).localeCompare(fName2(b),undefined,{numeric:true})):s==='time'?v.sort((a,b)=>(fSecs(a)||1e9)-(fSecs(b)||1e9)):s==='new'?v.sort((a,b)=>fWhen(b)-fWhen(a)):v}
 function cView(){document.querySelectorAll('#cll .fc').forEach(d=>{const t=d.querySelector('.t');d.style.display=!t||fHas(t.textContent)?'':'none'})}
 $('ffs').onchange=()=>{LS.set('ffs',$('ffs').value);renderFiles()};
@@ -1036,7 +1038,7 @@ $('ffq').oninput=()=>{clearTimeout($('ffq')._t);$('ffq')._t=setTimeout(()=>{rend
 function renderFiles(){const L=$('fl'),Q=$('fq');L.innerHTML='';Q.innerHTML='';
  const by={};FL.forEach(f=>by[f.n]=f);const qq=FQ.filter(n=>by[n]);
  $('fqh').style.display=qq.length?'flex':'none';qq.forEach(n=>Q.appendChild(fcard(by[n],true)));
- const rest=FL.filter(f=>!qq.includes(f.n)),seen=fView(rest.slice());$('ffb').style.display=FL.length>3||$('ffq').value?'flex':'none';seen.forEach(f=>L.appendChild(fcard(f,false)));
+ const rest=FL.filter(f=>!qq.includes(f.n)),seen=fView(rest.slice());$('ffb').style.display=FL.length+CLI.length>3||$('ffq').value?'flex':'none';seen.forEach(f=>L.appendChild(fcard(f,false)));
  if(rest.length&&!seen.length)L.innerHTML='<div class="card" style="color:var(--mu)">Nothing on the SD with that name.</div>';
  if(!FL.length)L.innerHTML='<div class="card" style="color:var(--mu)">Nothing here yet. Send a G-code from Cura or Orca (OctoPrint → http://ender.local) or from Tools → Send a file to the SD.</div>'}
 document.addEventListener('dblclick',e=>{const c=e.target.closest&&e.target.closest('.fc canvas');if(!c||localStorage.noegg||!c._f)return;c.style.transition='transform 1.2s cubic-bezier(.3,1.6,.5,1)';c.style.transform='rotate(360deg) scale(1.25)';setTimeout(()=>{c.style.transform=''},1300)});
@@ -1096,7 +1098,7 @@ const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024)
 const NOZ='<svg viewBox="0 0 18 22"><circle class="g" cx="9" cy="20" r="5" fill="#ff9d45" opacity=".6"/><path d="M2 1h14v8l-5 6H7L2 9z" fill="#c9c9cf"/><path d="M2 1h5v8l1 6H7L2 9z" fill="#8d8d95"/><path d="M6.500 15h5L9 19.500z" fill="#ffc36e"/></svg>';
 async function loadCloud(){const w=$('clw');if(!(S&&S.cfg&&S.cfg.ib)){w.style.display='none';return}
  let j;try{j=await clCall('/api/cloud')}catch(e){w.style.display='block';$('clc').textContent='No answer from the cloud';return false}
- w.style.display='block';const L=$('cll');L.innerHTML='';const it=CLI=j.items||[];$('clc').textContent=it.length+' file'+(it.length==1?'':'s');
+ w.style.display='block';const L=$('cll');L.innerHTML='';const it=CLI=j.items||[];if(FL.length+it.length>3)$('ffb').style.display='flex';$('clc').textContent=it.length+' file'+(it.length==1?'':'s');
  if(!it.length){L.innerHTML='<div class="card" style="color:var(--mu)">Nothing in the cloud inbox.</div>'}
  it.forEach(e=>{const d=document.createElement('div');d.className='fc';d.style.gridTemplateColumns='1fr';
   const dl=S.dl&&S.dl.split('|')[0]===e.name;
@@ -1107,7 +1109,7 @@ async function loadCloud(){const w=$('clw');if(!(S&&S.cfg&&S.cfg.ib)){w.style.di
   const a=document.createElement('div');a.className='acts';
   const bt=(x,fn,g,now)=>{const b=document.createElement('span');b.className='btn'+(g?' g':'');b.textContent=x;b.onclick=async()=>{if(now&&now()===false)return;try{await busyB(b,Promise.resolve(fn()));loadCloud()}catch(er){toast(er.message);loadCloud()}};a.appendChild(b)};/* now(): the change shows at once (standard 8) */
   /* v1.54: straight to printing. If it is on the SD already, from there */
-  const onSd=e.st==='sd'&&FL.find(f=>f.o&&f.o===e.name);
+  const onSd=e.st==='sd'&&onCard(e);
   if(!dl)bt('Print',()=>onSd?fPrint(onSd):clCall('/api/cloud/print','&n='+encodeURIComponent(e.n),1).then(r=>{if(r.woke){PW={on:true,t:Date.now()};pwrUI(S)}}),0,()=>{if(onSd)return;const off=goOff();if(!off&&S&&(S.st==='printing'||S.st==='heating'||S.paused)){toast('The printer is busy');return false}
    if(!confirm((off?'The printer is off. Turn it on, copy "':'Copy "')+e.name+'" to the SD and print it?\nCheck filament and that the bed is clear.'))return false;m.textContent=kb(e.size)+' · It prints as soon as it is on the SD';toast(off?'Turning it on… it copies the file and prints it by itself':'It copies the file and prints it by itself')});
   if(e.st!=='queued'){bt('Send again',()=>clCall('/api/cloud/resend','&n='+encodeURIComponent(e.n),1),1,()=>{m.textContent=kb(e.size)+' · Waiting for the printer';toast('Queued: the printer will pull it when free')});bt('3D',()=>f3d({o:e.name}),1)}
