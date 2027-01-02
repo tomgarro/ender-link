@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="1.51.2">
+<meta name="app-version" content="1.56.0">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -66,7 +66,7 @@ section{display:none;height:100%}section.act{display:block}
 #chart{width:100%;height:100%;display:block}
 .chartc{flex:1;min-height:150px;display:flex;flex-direction:column}
 .chartc .cv{flex:1;min-height:0}
-.ins{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.ins{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.mog{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}.mog small{color:var(--mu);display:block}.mog b{font-size:22px;font-weight:600}@media(max-width:640px){.mog{grid-template-columns:1fr 1fr}}.ffb{display:flex;gap:8px;margin:0 0 10px;position:relative;overflow:hidden}.ffb input{flex:1;min-width:0}.ffb select{width:auto;max-width:46%}
 .ins .card{padding:12px 14px}.ins b{font-size:22px;font-weight:500;display:block}.ins small{color:var(--mu);font-size:12px}
 .grade{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--tx);color:#000;font-weight:700}
 .empty{display:none;margin-top:6px;color:var(--mu)}
@@ -306,7 +306,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
  <div id="gbox"><canvas id="g3"></canvas><div id="gcube" aria-label="View cube"><div><button type="button" data-v="0,1.5708" style="transform:matrix3d(1,0,0,0,0,-1,0,0,0,0,1,0,0,0,26,1)">Top</button><button type="button" data-v="0,-1.5708" style="transform:matrix3d(1,0,0,0,0,1,0,0,0,0,-1,0,0,0,-26,1)">Bottom</button><button type="button" data-v="0,0" style="transform:matrix3d(1,0,0,0,0,0,-1,0,0,-1,0,0,0,-26,0,1)">Front</button><button type="button" data-v="3.1416,0" style="transform:matrix3d(-1,0,0,0,0,0,-1,0,0,1,0,0,0,26,0,1)">Back</button><button type="button" data-v="1.5708,0" style="transform:matrix3d(0,1,0,0,0,0,-1,0,1,0,0,0,26,0,0,1)">Right</button><button type="button" data-v="-1.5708,0" style="transform:matrix3d(0,-1,0,0,0,0,-1,0,-1,0,0,0,-26,0,0,1)">Left</button></div></div><button class="btn g sm" id="gfit" type="button" title="Fit (double tap)">Fit</button></div>
  <div id="gbot" style="display:flex;gap:12px;align-items:center"><b class="num" id="glt" style="font-weight:500;font-size:13px;min-width:104px"></b><input type="range" id="gl" min="0" max="0" value="0" style="min-height:32px;flex:1;min-width:0;accent-color:var(--hot)" aria-label="Layer"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="gfollow" checked style="width:auto;min-height:0"> follow</label></div>
 </div></section>
-<section id="hist"><div class="scroll"><div class="list" id="hlist"></div></div></section>
+<section id="hist"><div class="scroll"><div class="card" id="mo" style="display:none;margin-bottom:10px"><div style="display:flex;align-items:center;gap:8px"><button class="btn g" type="button" id="moP" aria-label="Month before" style="margin:0;min-width:44px">‹</button><h3 id="moT" style="flex:1;margin:0;text-align:center;font-size:15px"></h3><button class="btn g" type="button" id="moN" aria-label="Month after" style="margin:0;min-width:44px">›</button></div><div class="mog" id="moG"></div><details id="moD"><summary style="cursor:pointer;color:var(--mu);min-height:44px;display:flex;align-items:center">By spool</summary><div id="moS"></div></details></div><div class="list" id="hlist"></div></div></section>
 
 <section id="files"><div class="scroll">
  <div class="fh" id="fqh" style="display:none"><h3>Up next</h3><span class="btn" id="fnext">Print next</span></div>
@@ -314,6 +314,7 @@ body.kiosk #kx{display:inline-block}body.kiosk.menu #nav{display:flex}
  <div class="fh"><h3 id="fh2">On the SD</h3><span class="pill" id="fnote">…</span><span class="btn g" id="frf">Refresh</span></div>
  <div class="card" id="fsd" role="status"><b></b><span></span></div>
  <div class="card" id="fup" style="display:none;color:var(--hot);margin-bottom:10px"></div>
+ <div class="ffb" id="ffb" style="display:none"><input id="ffq" type="search" placeholder="Search files" aria-label="Search files" autocomplete="off"><select id="ffs" aria-label="Sort files"><option value="">As on the card</option><option value="new">Most recent</option><option value="name">Name</option><option value="time">Shortest first</option></select></div>
  <div class="fgrid" id="fl"></div>
  <div id="clw" style="display:none"><div class="fh" style="margin-top:22px"><h3>Cloud inbox</h3><span class="pill" id="clc">…</span><span class="btn g" id="cladd">＋ Add G-code</span><span class="btn g" id="clrf">Refresh</span></div>
  <div class="fgrid" id="clup"></div><div class="fgrid" id="cll"></div><small style="color:var(--mu);display:block;margin-top:8px">Files you send from the slicer or from here (up to 300 MB) wait in the cloud and go to the SD when the printer is free, without taking the card out. Copies stay 7 days (or until you delete them); pinned ones never expire.</small></div>
@@ -431,6 +432,9 @@ M27 S10 ; report SD progress every 10 s</pre>
   <div class="res" id="keepr"></div><span class="btn" id="saveK">Save</span>
   <div class="sw" style="margin-top:14px">Turn the printer off when it cools down<input type="checkbox" id="f_off"></div>
   <small style="color:var(--mu);display:block">When a print ends fine and the nozzle is under 50 °C it warns you, waits 2 minutes and cuts the Smart Life switch. The printer has to be plugged into that switch. Live shows it, with a button for "not this time".</small></div>
+ <div class="card rmok" id="pwc"><h3>Power</h3>
+  <details id="pwd"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Who switched it on and off</summary><div id="pwl" style="color:var(--mu);font-size:14px"></div>
+  <small style="color:var(--mu);display:block;margin-top:8px">The last 7 days, from the plug's own log in Smart Life. Orange: nobody asked for it in Ender Link.</small></details></div>
  <div class="card rmok"><h3>Camera</h3>
   <p style="color:var(--mu);margin:0 0 8px">An old phone looking at the printer. Open this on it, plug it in and leave it there: Live shows the picture, here and away from home, and it keeps one photo per layer to make the timelapse. The pictures travel encrypted, only while you watch.</p>
   <div class="sw">Show the camera on Live (this device)<input type="checkbox" id="cam_on"></div>
@@ -468,6 +472,8 @@ M27 S10 ; report SD progress every 10 s</pre>
  <div class="card"><h3>Device</h3>
   <div id="dev" style="color:var(--mu)"></div>
   <span class="btn g" id="demoB">Demo print</span> <span class="btn g" id="rst">Restart</span> <span class="btn g" id="clr">Reset odometer</span>
+  <div class="sw" style="margin-top:10px">Update itself, with the printer idle and cold<input type="checkbox" data-x="8192" data-n="Updates by itself"></div>
+  <div id="fwI" style="color:var(--mu);font-size:13px;margin:8px 0"></div><span class="btn g" id="fwC">Look for an update</span>
   <label>Firmware update (.bin)</label><input type="file" id="fw" accept=".bin"><span class="btn g" id="upd">Upload</span></div>
  <div class="card"><h3>Backup</h3>
   <p style="color:var(--mu);margin:0 0 8px">Spools, History, what it learnt and your settings, in one file. If the board ever dies, it all goes back into the new one. The files of the SD card and their pictures are not in it.</p>
@@ -684,7 +690,7 @@ let nowK=-1;function render(){if(S){art(S);pwrUI(S)}
  spLive();
  if(lastSt==='printing'&&s.st==='done')celebrate();lastSt=s.st;if(tab==='set')etaInfo();if(tab==='tools')mntDraw();plrUI(s);schUI();
  $('cg').disabled=!s.cfg.tx;verPill(s);if(tab==='set')conInfo();
- $('dev').innerHTML='';[['Firmware',s.v],['App',AV],['IP',s.ip],['Address','http://ender.local'],['Up',fmt(s.up)]].forEach(([k,v])=>{const d=document.createElement('div');d.textContent=k+': '+v;$('dev').appendChild(d)});
+ fwUI(s);$('dev').innerHTML='';[['Firmware',s.v],['App',AV],['IP',s.ip],['Address','http://ender.local'],['Up',fmt(s.up)]].forEach(([k,v])=>{const d=document.createElement('div');d.textContent=k+': '+v;$('dev').appendChild(d)});
 }
 /* v1.19.2: the version always in sight (header pill; "app x" only when this page is older or newer than the printer) */
 const AV=(document.querySelector('meta[name=app-version]')||{}).content||'';
@@ -789,7 +795,20 @@ async function loadHist(){if(!hist.length){try{hist=JSON.parse(LS.get('c:hist')|
 /* v1.51: the board holds the last ones, the cloud all of them. First the board's (their place in the list is how they are edited), then the older ones (c:1) */
 let HC=null;function histJoin(l){if(!HC)try{HC=JSON.parse(LS.get('c:hc')||'[]')}catch(e){HC=[]}const has=new Set(l.map(h=>h.t));hist=l.concat(HC.filter(h=>h.t&&!has.has(h.t)).map(h=>({...h,c:1})));LS.set('c:hist',JSON.stringify(hist))}
 setInterval(()=>{if(tab==='files')document.querySelectorAll('.fe').forEach(e=>{e.textContent=fEnd(e._f)})},20000);
-function drawHist(){const L=$('hlist');L.innerHTML='';
+/* v1.55 the month: prints, hours, grams and money, next to the month before */
+let moK=0;const moOf=k=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth()+k,1)};
+function moSum(k){const a=moOf(k)/1000,b=moOf(k+1)/1000,l=hist.filter(h=>h.t>=a&&h.t<b),o={n:l.length,ok:0,s:0,g:0,c:0,bad:0,sp:{}};
+ l.forEach(h=>{const c=hCostN(h),g=h.g||0;o.s+=h.d||0;o.g+=g;o.c+=c;if(h.r==='ok')o.ok++;else o.bad+=g;const x=o.sp[h.sp||'No spool set']=o.sp[h.sp||'No spool set']||{g:0,c:0,n:0};x.g+=g;x.c+=c;x.n++});return o}
+function drawMonth(){const C=$('mo'),ts=hist.map(h=>h.t||0).filter(Boolean);C.style.display=ts.length?'':'none';if(!ts.length)return;
+ const first=new Date(Math.min(...ts)*1000),n=new Date(),min=(first.getFullYear()-n.getFullYear())*12+first.getMonth()-n.getMonth();moK=Math.max(min,Math.min(0,moK));
+ const a=moSum(moK),p=moK>min?moSum(moK-1):null,hr=s=>s<36000?(s/3600).toFixed(1)+' h':Math.round(s/3600)+' h',d=moOf(moK),T=d.toLocaleDateString([],{month:'long',year:'numeric'});
+ $('moT').textContent=T.charAt(0).toUpperCase()+T.slice(1);$('moP').disabled=moK<=min;$('moN').disabled=moK>=0;$('moP').style.opacity=moK<=min?.3:1;$('moN').style.opacity=moK>=0?.3:1;
+ const G=$('moG');G.textContent='';[['Prints',a.n,a.n?a.ok===a.n?'all fine':(a.n-a.ok)+' failed':'',p&&p.n],['Printing',hr(a.s),'',p&&hr(p.s)],['Filament',a.g>=1000?(a.g/1000).toFixed(2)+' kg':Math.round(a.g)+' g',a.bad>=1?Math.round(a.bad)+' g in failed ones':'',p&&(p.g>=1000?(p.g/1000).toFixed(2)+' kg':Math.round(p.g)+' g')],a.c>=1||p&&p.c>=1?['Cost','≈ '+money(a.c),'',p&&p.c>=1&&'≈ '+money(p.c)]:['Cost','—','set the price of your spools in Tools',null]]
+  .forEach(([l,v,x,b])=>{const e=document.createElement('div');[['small',l],['b',v],['small',x],['small',b!=null&&b!==false?'month before: '+b:'']].forEach(([t,c])=>{if(c==='')return;const y=document.createElement(t);if(t==='b')y.className='num';y.textContent=c;e.appendChild(y)});G.appendChild(e)});
+ const L=$('moS');L.textContent='';const sp=Object.entries(a.sp).sort((x,y)=>y[1].g-x[1].g);$('moD').style.display=sp.length?'':'none';
+ sp.forEach(([k,v])=>{const e=document.createElement('div');e.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--ln)';const x=document.createElement('span'),y=document.createElement('span');x.textContent=k;y.className='num';y.style.color='var(--mu)';y.textContent=v.n+(v.n===1?' print':' prints')+' · '+Math.round(v.g)+' g'+(v.c>=1?' · ≈ '+money(v.c):'');e.append(x,y);L.appendChild(e)})}
+$('moP').onclick=()=>{moK--;drawMonth()};$('moN').onclick=()=>{moK++;drawMonth()};
+function drawHist(){const L=$('hlist');drawMonth();L.innerHTML='';
  if(!hist.length){L.innerHTML='<div class="card" style="color:var(--mu)">No prints yet. Finished prints land here with time, heat-up and energy.</div>';return}
  hist.forEach(h=>{const r=document.createElement('div');r.className='row';const ok=h.r==='ok';
   r.innerHTML='<span class="grade" style="background:'+(ok?'#5bbf7a':'#ef5b5b')+'">'+(ok?'✓':'!')+'</span><div class="n"></div><small class="num"></small><small class="num"></small>';
@@ -803,7 +822,7 @@ function hedOpen(h,r){hedH=h;hedR=r;hedSel=h.r==='ok'?'ok':'fail';$('hedn').valu
  const busy=S&&(S.st==='printing'||S.st==='heating'||S.paused);$('hedp').disabled=!!busy;$('hedp').title=busy?'The printer is busy':'Starts this file again from the SD';
  hedSeg();$('hed').classList.add('on');setTimeout(()=>$('heds').focus(),30)}
 /* v1.22: print a past job again (Settings → Features → Print again from History) */
-$('hedp').onclick=async()=>{const h=hedH;if(!h)return;const i=hist.indexOf(h);if(!confirm('Print "'+h.f+'" again?\nCheck that the bed is clear.'))return;hedClose();
+$('hedp').onclick=async()=>{const h=hedH;if(!h)return;if(h.n&&goOff()){hedClose();return goPrint(h.n,h.f)}const i=hist.indexOf(h);if(!confirm('Print "'+h.f+'" again?\nCheck that the bed is clear.'))return;hedClose();
  toast('Starting '+h.f+'…');try{const r=h.c?await post('/api/files/print',{n:h.n||''}):await post('/api/history/reprint',{i,t:h.t||0});const m=await r.text();if(!r.ok&&r.status!==202)throw r.status===403&&/Only on/.test(m)?'the printer needs firmware 1.22 for this':m;
   toast(r.status===202?'Sent: the printer starts it in a moment':'Printing '+h.f+' again');document.querySelector('nav button[data-t=live]').click()}catch(e){toast('Not started: '+String(e).slice(0,80))}};
 function hedSeg(){document.querySelectorAll('#hed .seg button').forEach(b=>{b.classList.toggle('on',b.dataset.r===hedSel);b.setAttribute('aria-pressed',b.dataset.r===hedSel)})}
@@ -829,6 +848,9 @@ function fill(){if(!S)return;const c=S.cfg;if(S.pre)S.pre.forEach((v,i)=>{const 
 document.querySelector('[data-t=set]').addEventListener('click',fill);document.querySelector('[data-t=set]').addEventListener('click',()=>setTimeout(etaInfo,50));
 const b1=x=>x?'1':'0';
 /* v1.20: switches of the second set (cfg.f2 bit mask): every one saves on its own, the change shows at once (standard 8) */
+/* v1.53 the board updates itself: what it found and how far it is */
+function fwUI(s){const e=$('fwI');if(!e)return;const on=((s.cfg&&s.cfg.f2==null?4294967295:s.cfg?s.cfg.f2:0)>>>0)&8192;e.textContent=s.fwp>=0?'Installing '+s.fwn+': '+s.fwp+' %':s.fwn?s.fwn+' is out. It goes in by itself as soon as the printer is idle and cold.':on?'Up to date, as far as it knows. It looks every 2 hours.':'Off: only by hand.'}
+$('fwC').onclick=async()=>{const r=await post('/api/fw-check');toast(r.ok?'Looking…':'The printer needs firmware 1.53 for this')};
 function xFill(){if(!S||!S.cfg)return;const f=(S.cfg.f2==null?4294967295:S.cfg.f2)>>>0;document.querySelectorAll('input[data-x]').forEach(i=>{i.checked=!!(f&+i.dataset.x)});conInfo()}
 function etaInfo(){const e=$('etaI');if(!e||!S||S.kfn==null)return;const d=Math.round((S.kf-1)*100),t=[];
  if(S.tln)t.push('Learnt from '+S.tln+' print'+(S.tln>1?'s':'')+'; it adjusts with each one and while it prints');
@@ -950,9 +972,20 @@ async function power(on){const ib=S&&S.cfg&&S.cfg.ib;if(!ib||PW)return;if(!on){c
   if(busy&&!confirm('Sure? The print will be lost.'))return;
   if(!busy&&!confirm(hot?'The hotend is at '+Math.round(s.h)+' °C and its fan will stop too (risk of clogs).\nTurn the printer off anyway?':'Turn the printer off?'))return}
  PW={on,t:Date.now()};pwrUI(S);
- try{await ibKey();/* at home the ESP32 asks for us: the tablet's old Android cannot POST to the cloud */const go=()=>fetch(window.REMOTE?ib+'/power?on='+(on?1:0)+'&k='+encodeURIComponent(IBK||''):'/api/power?on='+(on?1:0),{method:'POST'});let r=await go();if(r.status===403&&window.REMOTE){await ibKey(1);r=await go()}const j=await r.json().catch(()=>({}));
+ try{await ibKey();/* at home the ESP32 asks for us: the tablet's old Android cannot POST to the cloud */const go=()=>fetch(window.REMOTE?ib+'/power?by=phone&on='+(on?1:0)+'&k='+encodeURIComponent(IBK||''):'/api/power?on='+(on?1:0),{method:'POST'});let r=await go();if(r.status===403&&window.REMOTE){await ibKey(1);r=await go()}const j=await r.json().catch(()=>({}));
   if(!r.ok)throw j.error||('HTTP '+r.status);toast(on?'Switch on · Ender Link checks in within a minute':'Printer switched off')}
  catch(e){PW=0;pwrUI(S);toast(String(e).includes('tuya not set')?'Link the Smart Life switch first (see Settings)':String(e).includes('bad key')?'The app could not get its cloud key. Check the connection and try again':'The switch did not answer: '+e)}}
+
+/* v1.52 who switched the printer on and off: the plug's own log next to the orders of Ender Link (ender-inbox /power/log) */
+const PWB={phone:'from the phone app',home:'from the home page',auto:'by itself, after a print',google:'by voice, with Ender Link\'s Google Home',schedule:'by the scheduled preheat',onetouch:'by "Print" with the printer off',update:'by itself, after an update',app:'from Ender Link',
+ linked:'by a service linked to Smart Life, most likely Google Home',cloud:'from the Smart Life app, or Ender Link before 1.52',plug:'on the plug: its button or its own timer'};
+async function pwLoad(){const L=$('pwl');if(!L.firstChild)L.textContent='Asking the plug…';try{const j=await clCall('/power/log'),it=(j.items||[]).slice(0,20);L.textContent='';
+  if(j.err){const d=document.createElement('div');d.textContent='The plug\'s own log did not answer; these are only the orders of Ender Link.';L.appendChild(d)}
+  if(!it.length)L.appendChild(document.createTextNode('Nothing in the last 7 days.'));
+  it.forEach(e=>{const d=document.createElement('div'),b=document.createElement('b'),odd=e.by==='linked'||e.by==='plug';d.style.cssText='padding:8px 0;border-bottom:1px solid var(--ln)';b.style.cssText='font-weight:500;color:'+(odd?'var(--hot)':'var(--tx)');
+   b.textContent=(e.on?'On':'Off')+' · '+new Date(e.t).toLocaleString([],{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});d.appendChild(b);d.appendChild(document.createElement('br'));d.appendChild(document.createTextNode((PWB[e.by]||PWB.app)+(e.back?' (the plug had just come back online)':'')));L.appendChild(d)})}
+ catch(e){L.textContent='No answer from the cloud: '+e.message}}
+$('pwd').ontoggle=()=>{if($('pwd').open)pwLoad()};
 
 async function hdPv(cv,f){// the slicer's own picture, kept by the cloud inbox (Orca / Cura-plugin / Prusa embed one in the G-code)
  if(!f.o||!(S&&S.cfg&&S.cfg.ib))return false;try{await ibKey();
@@ -974,7 +1007,8 @@ function fSecs(f){const h=hist.find(x=>x.r==='ok'&&x.n&&x.n.toUpperCase()===f.n.
 function fEnd(f){const s=fSecs(f);if(!s||!S)return'';const busy=S.st==='printing'||S.st==='heating'||S.paused,l=busy?S.left:0;if(busy&&!(l>=0))return'';const d=new Date(Date.now()+(s+l)*1000),t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),n=new Date();
  return(busy?'After this print':'Started now')+', it ends at '+t+(d.toDateString()!==n.toDateString()?' '+d.toLocaleDateString([],{weekday:'long'}):'')}
 function fCost(f){const a=actSp(),g=f.f?f.f*2.40528/1000*(dens[a&&a.t]||1.24):0,c=g*perG(a)+(S&&S.cfg?(S.cfg.price||0)*S.cfg.watts*fSecs(f)/3.6e6:0);return[g?'≈ '+Math.round(g)+' g':'',c>=1?money(c):''].filter(Boolean).join(' · ')}
-function hCost(h){if(h.m>0)return money(h.m);const x=SP.s.find(y=>y.n+' '+y.t===h.sp),c=(h.g||0)*perG(x)+(h.k||0)*(S&&S.cfg&&S.cfg.price||0);return c>=1?'≈ '+money(c):''}
+function hCostN(h){if(h.m>0)return h.m;const x=SP.s.find(y=>y.n+' '+y.t===h.sp);return(h.g||0)*perG(x)+(h.k||0)*(S&&S.cfg&&S.cfg.price||0)}
+function hCost(h){const c=hCostN(h);return h.m>0?money(c):c>=1?'≈ '+money(c):''}
 function fcard(f,inQ){const d=document.createElement('div');d.className='fc'+(FB||FNoSd?' off':'')+(FNew[f.n]?' nw':'');
  const cv=document.createElement('canvas');cv.width=cv.height=256;d.appendChild(cv);loadPv(cv,f);
  if(f.o){cv.style.cursor='pointer';cv.title='Tap to give this file\'s G-code and get its 3D picture';cv.onclick=()=>{if(cv._hd===2)return;const i=document.createElement('input');i.type='file';i.accept='.gcode,.gco,.g,text/plain';i.onchange=()=>{const fl=i.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const o=gThumb(r.result,256);if(!o)return;try{localStorage.setItem('th2:'+f.o+'|'+f.s,o.toDataURL('image/png'))}catch(e){}const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.drawImage(o,0,0);cv._hd=2};r.readAsText(fl)};i.click()}}
@@ -991,10 +1025,19 @@ function fcard(f,inQ){const d=document.createElement('div');d.className='fc'+(FB
  if(inQ){const i=FQ.indexOf(f.n);if(i>0)bt('↑',()=>fMove(f.n,-1),1);bt('✕',()=>fQ(f.n,false),1)}
  else{bt('＋ Queue',()=>fQ(f.n,true),1);bt('🗑',()=>fDel(f),1)}
  b.appendChild(a);d.appendChild(b);return d}
+/* v1.56 search and sort. The card keeps no dates: "most recent" is the last time it was printed or sent through the cloud inbox */
+let CLI=[];const fNorm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),fHas=t=>{const q=fNorm($('ffq').value).split(/\s+/).filter(Boolean),n=fNorm(t);return q.every(w=>n.includes(w))};
+const fWhen=f=>{const c=f.o&&CLI.find(e=>e.name===f.o),h=hist.find(x=>x.n&&x.n.toUpperCase()===f.n.toUpperCase());return Math.max(c?c.ts/1000:0,h&&h.t||0)};
+function fView(l){const s=$('ffs').value,v=l.filter(f=>fHas(fName2(f)+' '+f.n));return s==='name'?v.sort((a,b)=>fName2(a).localeCompare(fName2(b),undefined,{numeric:true})):s==='time'?v.sort((a,b)=>(fSecs(a)||1e9)-(fSecs(b)||1e9)):s==='new'?v.sort((a,b)=>fWhen(b)-fWhen(a)):v}
+function cView(){document.querySelectorAll('#cll .fc').forEach(d=>{const t=d.querySelector('.t');d.style.display=!t||fHas(t.textContent)?'':'none'})}
+$('ffs').onchange=()=>{LS.set('ffs',$('ffs').value);renderFiles()};
+$('ffq').oninput=()=>{clearTimeout($('ffq')._t);$('ffq')._t=setTimeout(()=>{renderFiles();cView();
+ /* egg: docs/EASTER_EGGS.md (v1.56.0) */if(fNorm($('ffq').value).trim()==='benchy'&&LS.get('noegg')!=='1'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const b=document.createElement('span');b.textContent='🚤';b.style.cssText='position:absolute;right:-30px;top:12px;font-size:20px;pointer-events:none';$('ffb').appendChild(b);b.animate([{transform:'none'},{transform:'translateX(-'+($('ffb').clientWidth+60)+'px) translateY(-3px)'}],{duration:4200}).onfinish=()=>b.remove()}},180)};
 function renderFiles(){const L=$('fl'),Q=$('fq');L.innerHTML='';Q.innerHTML='';
  const by={};FL.forEach(f=>by[f.n]=f);const qq=FQ.filter(n=>by[n]);
  $('fqh').style.display=qq.length?'flex':'none';qq.forEach(n=>Q.appendChild(fcard(by[n],true)));
- FL.filter(f=>!qq.includes(f.n)).forEach(f=>L.appendChild(fcard(f,false)));
+ const rest=FL.filter(f=>!qq.includes(f.n)),seen=fView(rest.slice());$('ffb').style.display=FL.length>3||$('ffq').value?'flex':'none';seen.forEach(f=>L.appendChild(fcard(f,false)));
+ if(rest.length&&!seen.length)L.innerHTML='<div class="card" style="color:var(--mu)">Nothing on the SD with that name.</div>';
  if(!FL.length)L.innerHTML='<div class="card" style="color:var(--mu)">Nothing here yet. Send a G-code from Cura or Orca (OctoPrint → http://ender.local) or from Tools → Send a file to the SD.</div>'}
 document.addEventListener('dblclick',e=>{const c=e.target.closest&&e.target.closest('.fc canvas');if(!c||localStorage.noegg||!c._f)return;c.style.transition='transform 1.2s cubic-bezier(.3,1.6,.5,1)';c.style.transform='rotate(360deg) scale(1.25)';setTimeout(()=>{c.style.transform=''},1300)});
 /* v1.30: the list follows the card by itself (S.fv is the signature of what is on it, S.sd whether the printer sees it) and Refresh
@@ -1053,7 +1096,7 @@ const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024)
 const NOZ='<svg viewBox="0 0 18 22"><circle class="g" cx="9" cy="20" r="5" fill="#ff9d45" opacity=".6"/><path d="M2 1h14v8l-5 6H7L2 9z" fill="#c9c9cf"/><path d="M2 1h5v8l1 6H7L2 9z" fill="#8d8d95"/><path d="M6.500 15h5L9 19.500z" fill="#ffc36e"/></svg>';
 async function loadCloud(){const w=$('clw');if(!(S&&S.cfg&&S.cfg.ib)){w.style.display='none';return}
  let j;try{j=await clCall('/api/cloud')}catch(e){w.style.display='block';$('clc').textContent='No answer from the cloud';return false}
- w.style.display='block';const L=$('cll');L.innerHTML='';const it=j.items||[];$('clc').textContent=it.length+' file'+(it.length==1?'':'s');
+ w.style.display='block';const L=$('cll');L.innerHTML='';const it=CLI=j.items||[];$('clc').textContent=it.length+' file'+(it.length==1?'':'s');
  if(!it.length){L.innerHTML='<div class="card" style="color:var(--mu)">Nothing in the cloud inbox.</div>'}
  it.forEach(e=>{const d=document.createElement('div');d.className='fc';d.style.gridTemplateColumns='1fr';
   const dl=S.dl&&S.dl.split('|')[0]===e.name;
@@ -1063,13 +1106,17 @@ async function loadCloud(){const w=$('clw');if(!(S&&S.cfg&&S.cfg.ib)){w.style.di
   const m=document.createElement('small');m.className='mt';m.textContent=kb(e.size)+' · '+st+' · '+(e.pin?'📌 kept':'expires '+new Date(e.ts+7*864e5).toLocaleDateString());d.appendChild(m);
   const a=document.createElement('div');a.className='acts';
   const bt=(x,fn,g,now)=>{const b=document.createElement('span');b.className='btn'+(g?' g':'');b.textContent=x;b.onclick=async()=>{if(now&&now()===false)return;try{await busyB(b,Promise.resolve(fn()));loadCloud()}catch(er){toast(er.message);loadCloud()}};a.appendChild(b)};/* now(): the change shows at once (standard 8) */
-  if(e.st!=='queued'){bt('Send again',()=>clCall('/api/cloud/resend','&n='+encodeURIComponent(e.n),1),0,()=>{m.textContent=kb(e.size)+' · Waiting for the printer';toast('Queued: the printer will pull it when free')});bt('3D',()=>f3d({o:e.name}),1)}
+  /* v1.54: straight to printing. If it is on the SD already, from there */
+  const onSd=e.st==='sd'&&FL.find(f=>f.o&&f.o===e.name);
+  if(!dl)bt('Print',()=>onSd?fPrint(onSd):clCall('/api/cloud/print','&n='+encodeURIComponent(e.n),1).then(r=>{if(r.woke){PW={on:true,t:Date.now()};pwrUI(S)}}),0,()=>{if(onSd)return;const off=goOff();if(!off&&S&&(S.st==='printing'||S.st==='heating'||S.paused)){toast('The printer is busy');return false}
+   if(!confirm((off?'The printer is off. Turn it on, copy "':'Copy "')+e.name+'" to the SD and print it?\nCheck filament and that the bed is clear.'))return false;m.textContent=kb(e.size)+' · It prints as soon as it is on the SD';toast(off?'Turning it on… it copies the file and prints it by itself':'It copies the file and prints it by itself')});
+  if(e.st!=='queued'){bt('Send again',()=>clCall('/api/cloud/resend','&n='+encodeURIComponent(e.n),1),1,()=>{m.textContent=kb(e.size)+' · Waiting for the printer';toast('Queued: the printer will pull it when free')});bt('3D',()=>f3d({o:e.name}),1)}
   bt(e.pin?'Unpin':'📌 Keep',()=>clCall('/api/cloud/pin','&n='+encodeURIComponent(e.n)+'&v='+(e.pin?0:1),1),1,()=>{e.pin=!e.pin;a.querySelectorAll('.btn').forEach(x=>{if(/Keep|Unpin/.test(x.textContent))x.textContent=e.pin?'Unpin':'📌 Keep'});m.textContent=m.textContent.replace(/📌 kept|expires .*/,e.pin?'📌 kept':'expires '+new Date(e.ts+7*864e5).toLocaleDateString())});
   bt(e.st==='queued'?'Cancel':'🗑',()=>clCall('/api/cloud/delete','&n='+encodeURIComponent(e.n),1),1,()=>{if(!confirm('Remove "'+e.name+'" from the cloud inbox?'+(e.st==='queued'?'\nIt has not reached the SD yet.':'')))return false;d.remove()});
   if(dl){const I=dlInfo(e.size),pb=document.createElement('div');pb.className='dlbar'+(I.f?' fast':'');pb.innerHTML='<i style="width:'+I.p+'%"></i>'+'<b style="left:'+I.p+'%">'+NOZ+'</b>';d.appendChild(pb);
    const w=document.createElement('small');w.className='mt';w.style.cssText='display:block;clear:both';w.textContent=I.t;d.appendChild(w)}
   else if(e.st==='queued'){const w=document.createElement('small');w.className='mt';w.style.cssText='display:block;clear:both';w.textContent=S.ibw===3?'It is copied when this print ends':S.ibw===1?'Ender Link is short on memory; it tries again in '+(S.ibn||30)+' s':S.ibw===2?'The printer cannot reach the cloud; it tries again in '+fmt(S.ibn||30):'The printer checks the cloud every 30 s and copies it by itself';d.appendChild(w)}
-  d.appendChild(a);L.appendChild(d)});return it.length}
+  d.appendChild(a);L.appendChild(d)});cView();return it.length}
 {let n=0,t=0;$('clw').querySelector('h3').onclick=()=>{const m=Date.now();n=m-t<1200?n+1:1;t=m;if(n<5||localStorage.noegg)return;n=0;const u=document.createElement('div');u.textContent='🛸';u.style.cssText='position:fixed;left:-60px;top:40%;font-size:44px;z-index:99;transition:left 2.4s linear,top 2.4s ease-in-out;pointer-events:none';document.body.appendChild(u);requestAnimationFrame(()=>requestAnimationFrame(()=>{u.style.left='110%';u.style.top='20%'}));setTimeout(()=>u.remove(),2600)}}
 // Every so often a file sent from the phone gets beamed up by a tiny UFO
 function beamUp(el){const b=el.getBoundingClientRect(),u=document.createElement('div');u.textContent='🛸';u.style.cssText='position:fixed;z-index:99;pointer-events:none;font-size:22px;left:'+(b.left+b.width/2-11)+'px;top:'+(b.top-6)+'px;transition:transform 1.4s ease-in,opacity 1.4s';document.body.appendChild(u);
@@ -1101,10 +1148,15 @@ $('clrf').onclick=()=>{const b=$('clrf');if(b._n)return;busyB(b,loadCloud().then
 async function fSaveQ(){FPend=Date.now()+60000;renderFiles();try{const r=await post('/api/queue',{q:FQ.join(',')});if(!r.ok)throw await r.text();FPend=Date.now()+8000}catch(e){FPend=0;toast('Queue not saved: '+String(e).slice(0,60));loadFiles()}}
 function fQ(n,on){FQ=FQ.filter(x=>x!==n);if(on)FQ.push(n);fSaveQ()}
 function fMove(n,d){const i=FQ.indexOf(n),j=i+d;if(i<0||j<0||j>=FQ.length)return;[FQ[i],FQ[j]]=[FQ[j],FQ[i]];fSaveQ()}
-async function fPrint(f){if(FNoSd){toast('The printer does not see the SD card');return}if(FB){toast('The printer is busy or not answering');return}
+async function fPrint(f){if(goOff())return goPrint(f.n,fName2(f));if(FNoSd){toast('The printer does not see the SD card');return}if(FB){toast('The printer is busy or not answering');return}
  if(!confirm('Start printing "'+fName2(f)+'"?\nCheck filament and that the bed is clear.'))return;
  toast('Starting…');FQ=FQ.filter(x=>x!==f.n);FPend=Date.now()+60000;document.querySelector('[data-t=live]').click();
  try{const r=await post('/api/files/print',{n:f.n});if(!r.ok)throw await r.text()}catch(e){FPend=0;toast('Did not start: '+String(e).slice(0,80))}}
+/* v1.54 one touch: with the printer off, "Print" switches it on and leaves the order; it prints by itself when it is ready, with the app closed too */
+const goOff=()=>!!(window.REMOTE&&S&&S.cfg&&S.cfg.ib&&pOff(S));
+async function goPrint(sd,label){if(!confirm('The printer is off. Turn it on and print "'+label+'"?\nCheck filament and that the bed is clear.'))return;
+ PW={on:true,t:Date.now()};pwrUI(S);toast('Turning it on… it prints by itself when it is ready');document.querySelector('[data-t=live]').click();
+ try{await clCall('/go','&n='+encodeURIComponent(sd),1)}catch(e){PW=0;pwrUI(S);toast('Did not start: '+e.message)}}
 async function fDel(f){if(FNoSd){toast('The printer does not see the SD card');return}if(FB){toast('The printer is busy');return}
  if(!confirm('Delete "'+fName2(f)+'" from the SD?'))return;
  FGone[f.n]=Date.now()+60000;FL=FL.filter(x=>x!==f);FQ=FQ.filter(x=>x!==f.n);renderFiles();toast('Deleted');
@@ -1323,7 +1375,7 @@ function spLive(){if(!S)return;const f=S.fil,a=SP.s.find(x=>x.id===SP.a);if(a&&f
 document.querySelector('[data-t=tools]').addEventListener('click',loadSp);document.querySelector('[data-t=tools]').addEventListener('click',()=>setTimeout(mntDraw,30));
 addEventListener('resize',()=>{draw();kick()});
 /* ---- v1.3: printer controls, features, countdown, kiosk, G-code cache ---- */
-const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};$('ffs').value=LS.get('ffs')||'';
 /* Sound: one AudioContext. Browsers block it until the first touch; Mothership Apps (the tablet) does not, so it is also asked for when something has to sound (v1.35.1) */
 const acUp=()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume().catch(()=>{})}catch(e){}};
 let AC=null,lastPaused=false;
